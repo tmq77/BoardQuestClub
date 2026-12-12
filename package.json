@@ -1,0 +1,11 @@
+{
+  "name": "board-quest-club",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "node --test test/*.test.cjs",
+    "test:ui": "node test/ui-smoke.cjs"
+  }
+}

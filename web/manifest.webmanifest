@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "棋盘探险队",
+  "short_name": "棋盘探险队",
+  "lang": "zh-CN",
+  "description": "六岁以上儿童的亲子棋类合集",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5e9",
+  "theme_color": "#174435",
+  "icons": [
+    { "src": "./icons/club-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/club-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

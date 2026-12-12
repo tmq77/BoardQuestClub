@@ -1,0 +1,318 @@
+const Games = (() => {
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2 };
+
+  function resultFor(game, mode, winner) {
+    if (winner === null || winner === 'draw') return winner;
+    return mode === 'local' || winner === human[game] ? 'win' : 'hug';
+  }
+
+  function startGomoku() {
+    return { board: Array(225).fill(null), last: null, turn: human.gomoku, winner: null, line: [] };
+  }
+
+  // Stop at the edge of the board, including on diagonals.
+  function lineAt(board, at, side, dy, dx) {
+    const row = Math.floor(at / 15);
+    const col = at % 15;
+    const line = [at];
+    let open = 0;
+    for (const direction of [-1, 1]) {
+      let y = row + dy * direction;
+      let x = col + dx * direction;
+      while (x >= 0 && x < 15 && y >= 0 && y < 15) {
+        const next = y * 15 + x;
+        if (board[next] !== side) {
+          if (!board[next]) open++;
+          break;
+        }
+        if (direction === 1) line.push(next);
+        else line.unshift(next);
+        y += dy * direction;
+        x += dx * direction;
+      }
+    }
+    return { line, open };
+  }
+
+  const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+  function playGomoku(state, at) {
+    const { board, turn } = state;
+    if (state.winner || !Number.isInteger(at) || board[at] !== null) return false;
+    board[at] = turn;
+    state.last = at;
+    for (const [dy, dx] of directions) {
+      const { line } = lineAt(board, at, turn, dy, dx);
+      if (line.length >= 5) {
+        state.line = line;
+        state.winner = turn;
+        return true;
+      }
+    }
+    if (board.every(Boolean)) state.winner = 'draw';
+    state.turn = turn === 'b' ? 'w' : 'b';
+    return true;
+  }
+
+  function pickGomoku({ board, turn }, level) {
+    const foe = turn === 'b' ? 'w' : 'b';
+    const noise = { easy: 30, normal: 5, hard: 0.5 }[level];
+    let best = null;
+    let highest = -Infinity;
+    for (let at = 0; at < board.length; at++) {
+      if (board[at]) continue;
+      const distance = Math.abs(Math.floor(at / 15) - 7) + Math.abs(at % 15 - 7);
+      let score = Math.random() * noise - distance * 0.6;
+      for (const [dy, dx] of directions) {
+        for (const side of [turn, foe]) {
+          const { line, open } = lineAt(board, at, side, dy, dx);
+          if (line.length >= 5) {
+            if (side === turn) return at;
+            if (level !== 'easy') score += 10000;
+          } else if (open) {
+            const weights = level === 'hard' ? [0, 0, 3, 24, 180] : [0, 0, 2, 7, 24];
+            const defense = level === 'easy' ? 0.3 : 0.85;
+            score += weights[line.length] * open * (side === turn ? 1 : defense);
+          }
+        }
+      }
+      if (score > highest) {
+        best = at;
+        highest = score;
+      }
+    }
+    return best;
+  }
+  const gomoku = { start: startGomoku, play: playGomoku, pick: pickGomoku };
+
+  function positionKey(state) {
+    return state.turn + ':' + state.board.map(piece => piece || '..').join('');
+  }
+
+  function startXiangqi() {
+    const board = Array(90).fill(null);
+    for (const [side, row, cannons, pawns] of [['r', 9, 7, 6], ['b', 0, 2, 3]]) {
+      [...'rneakaenr'].forEach((type, col) => { board[row * 9 + col] = side + type; });
+      for (const col of [1, 7]) board[cannons * 9 + col] = side + 'c';
+      for (const col of [0, 2, 4, 6, 8]) board[pawns * 9 + col] = side + 'p';
+    }
+    const state = { board, turn: human.xiangqi, last: null, winner: null, quiet: 0, log: [] };
+    state.positions = [positionKey(state)];
+    return state;
+  }
+
+  const opponent = side => side === 'r' ? 'b' : 'r';
+
+  function canReach(board, from, to) {
+    const [side, type] = board[from];
+    if (from === to || board[to]?.[0] === side) return false;
+    const row = Math.floor(from / 9);
+    const col = from % 9;
+    const y = Math.floor(to / 9);
+    const x = to % 9;
+    const dy = y - row;
+    const dx = x - col;
+    const height = Math.abs(dy);
+    const width = Math.abs(dx);
+    const palace = x >= 3 && x <= 5 && (side === 'r' ? y >= 7 : y <= 2);
+
+    switch (type) {
+      case 'n':
+        return (height === 2 && width === 1 && !board[from + 9 * Math.sign(dy)]) ||
+          (height === 1 && width === 2 && !board[from + Math.sign(dx)]);
+      case 'e':
+        return height === 2 && width === 2 && !board[(from + to) / 2] &&
+          (side === 'r' ? y >= 5 : y <= 4);
+      case 'a':
+        return palace && width === 1 && height === 1;
+      case 'p': {
+        const crossed = side === 'r' ? row <= 4 : row >= 5;
+        return (dx === 0 && dy === (side === 'r' ? -1 : 1)) ||
+          (crossed && dy === 0 && width === 1);
+      }
+      case 'k':
+        if (palace && width + height === 1) return true;
+        if (dx !== 0 || board[to] !== opponent(side) + 'k') return false;
+        break;
+    }
+    if (dx && dy) return false;
+    const step = Math.sign(dy) * 9 + Math.sign(dx);
+    let screens = 0;
+    for (let i = from + step; i !== to; i += step) {
+      if (board[i]) screens++;
+    }
+    return screens === (type === 'c' && board[to] ? 1 : 0);
+  }
+
+  function inCheck(board, side) {
+    const king = board.indexOf(side + 'k');
+    return king < 0 || board.some((piece, i) =>
+      piece?.[0] === opponent(side) && canReach(board, i, king));
+  }
+
+  function afterMove(board, from, to) {
+    const next = board.slice();
+    next[to] = board[from];
+    next[from] = null;
+    return next;
+  }
+
+  function legalMoves({ board, turn }, only) {
+    const moves = [];
+    if (!board.includes(turn + 'k')) return moves;
+    for (let from = 0; from < 90; from++) {
+      if (only != null && from !== only) continue;
+      if (board[from]?.[0] !== turn) continue;
+      for (let to = 0; to < 90; to++) {
+        if (!canReach(board, from, to)) continue;
+        if (!inCheck(afterMove(board, from, to), turn)) moves.push([from, to]);
+      }
+    }
+    return moves;
+  }
+
+  function repetitionResult(state) {
+    const key = positionKey(state);
+    const last = state.positions.lastIndexOf(key);
+    const first = last > 0 ? state.positions.lastIndexOf(key, last - 1) : -1;
+    state.positions.push(key);
+    if (first < 0) return null;
+    // 家庭规则：三次重复，若只有一方一直将军，长将方判负。
+    const cycle = state.log.slice(first);
+    const checking = ['r', 'b'].filter(side =>
+      cycle.every(move => move.side !== side || move.check));
+    return checking.length === 1 ? opponent(checking[0]) : 'draw';
+  }
+
+  function playXiangqi(state, from, to) {
+    if (state.winner || !Number.isInteger(from)) return false;
+    if (!legalMoves(state, from).some(move => move[1] === to)) return false;
+    const side = state.turn;
+    state.quiet = state.board[to] ? 0 : state.quiet + 1;
+    state.board = afterMove(state.board, from, to);
+    state.last = [from, to];
+    state.turn = opponent(side);
+    state.log.push({ side, check: inCheck(state.board, state.turn) });
+    state.winner = legalMoves(state).length ? repetitionResult(state) : side;
+    if (!state.winner && state.quiet >= 120) state.winner = 'draw';
+    return true;
+  }
+
+  const value = { r: 92, n: 43, e: 22, a: 21, k: 900, c: 46, p: 12 };
+
+  function pickXiangqi(state, level, only) {
+    const { board, turn } = state;
+    let best = null;
+    let highest = -Infinity;
+    for (const [from, to] of legalMoves(state, only)) {
+      const next = afterMove(board, from, to);
+      const target = board[to];
+      const check = inCheck(next, opponent(turn));
+      let score = Math.random() * { easy: 85, normal: 19, hard: 4 }[level];
+      if (target) score += value[target[1]];
+      if (check) score += 10;
+      if (level === 'hard') {
+        const replies = legalMoves({ board: next, turn: opponent(turn) });
+        if (!replies.length) return [from, to];
+        if (replies.some(reply => reply[1] === to)) score -= value[board[from][1]] * 0.9;
+      }
+      if (score > highest) {
+        highest = score;
+        best = [from, to];
+      }
+    }
+    return best;
+  }
+
+  const xiangqi = {
+    start: startXiangqi, play: playXiangqi, pick: pickXiangqi, moves: legalMoves, inCheck,
+  };
+
+  function startFlight() {
+    const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
+    return { planes, turn: human.flight, dice: 0, winner: null };
+  }
+
+  // -2 在机场，-1 在起飞点，0…51 在外圈，52…57 在各队归航线上。
+  const trackIndex = (side, distance) => (13 * side + distance) % 52;
+
+  function land(side, position, dice) {
+    if (position === -2) return -1;
+    let next = position + dice;
+    if (next > 57) return 114 - next;
+    if (next > 0 && next !== 20 && next + 4 < 52 && trackIndex(side, next) % 4 === side) {
+      next += 4;
+    }
+    return next === 20 ? 33 : next;
+  }
+
+  function choices(state) {
+    if (!state.dice || state.winner !== null) return [];
+    return state.planes[state.turn].flatMap((position, id) => {
+      if (position === 57 || (position === -2 && state.dice !== 6)) return [];
+      return [id];
+    });
+  }
+
+  function roll(state, dice = Math.floor(Math.random() * 6) + 1) {
+    if (state.dice || state.winner !== null) return false;
+    if (!Number.isInteger(dice) || dice < 1 || dice > 6) return false;
+    state.dice = dice;
+    return true;
+  }
+
+  function pass(state) {
+    if (!state.dice || state.winner !== null || choices(state).length > 0) return false;
+    state.turn = (state.turn + 1) % 4;
+    state.dice = 0;
+    return true;
+  }
+
+  function collisions(state, next) {
+    if (next < 0 || next >= 52) return [];
+    const goal = trackIndex(state.turn, next);
+    const hits = [];
+    state.planes.forEach((team, side) => {
+      if (state.turn === side) return;
+      team.forEach((position, id) => {
+        if (position >= 0 && position < 52 && trackIndex(side, position) === goal) {
+          hits.push([side, id]);
+        }
+      });
+    });
+    return hits;
+  }
+
+  function fly(state, id) {
+    if (!choices(state).includes(id)) return false;
+    const { planes, turn, dice } = state;
+    const next = land(turn, planes[turn][id], dice);
+    const hits = collisions(state, next);
+    for (const [side, plane] of hits) planes[side][plane] = -2;
+    planes[turn][id] = next;
+    state.last = { turn, id, next, hit: hits.length > 0 };
+    if (planes[turn].every(position => position === 57)) state.winner = turn;
+    if (dice !== 6) state.turn = (turn + 1) % 4;
+    state.dice = 0;
+    return true;
+  }
+
+  function pickPlane(state, level) {
+    const options = choices(state);
+    if (level === 'easy') return options[Math.floor(Math.random() * options.length)];
+    const score = id => {
+      const position = state.planes[state.turn][id];
+      const next = land(state.turn, position, state.dice);
+      if (next === 57) return 100;
+      if (next === -1) return 24;
+      const bonus = level === 'hard' ? collisions(state, next).length * 31 : 0;
+      return next - position + bonus;
+    };
+    return options.sort((a, b) => score(b) - score(a))[0];
+  }
+  const flight = { start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, land, trackIndex };
+
+  return { human, resultFor, gomoku, xiangqi, flight };
+})();
+
+if (typeof module !== 'undefined') module.exports = Games;

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { resultFor, gomoku, xiangqi, flight } = require('../games.js');
-const { figures } = require('../art.js');
+const { figures, planeToken, badgePosition } = require('../art.js');
 
 test('只有人机对局中电脑赢了才播放拥抱动画，红队编号 0 也是赢家', () => {
   for (const [game, player, opponent] of [
@@ -75,6 +75,96 @@ test('象棋无合法应手判负，结局不可再动', () => {
   assert.equal(xiangqi.play(state, 4, 3), false);
 });
 
+test('选机编号、叠放数量和飞机图案可以同时显示，取消选机只收起编号', () => {
+  const selected = planeToken(2, 3, 2);
+  const waiting = planeToken(2, null, 2);
+  const visibleText = markup => markup.replace(/<[^>]*>/g, '').replace(/\s/g, '');
+  assert.ok(selected.startsWith(planeToken(2)));
+  assert.ok(waiting.startsWith(planeToken(2)));
+  const models = [0, 1, 2, 3].map(side => planeToken(side));
+  assert.equal(new Set(models).size, 4);
+  for (const model of models) {
+    assert.match(model, /class="toy-plane"/);
+    assert.equal(visibleText(model), '');
+  }
+  assert.equal(visibleText(selected), '3×2');
+  assert.equal(visibleText(waiting), '×2');
+});
+
+test('拐角相邻飞机的编号和叠放数量避开机身、边框和其他标记', () => {
+  const planes = [[56.4, 4.4], [62.8, 4.4], [67.35, 8.95], [67.35, 15.35]];
+  const occupied = [...planes];
+  for (const center of [planes[1], planes[2]]) {
+    for (const stack of [true, false]) {
+      const [x, y] = badgePosition(center, occupied, stack);
+      assert.ok(x >= 2.5 && y >= 2.5);
+      for (const point of occupied) {
+        if (point === center) continue;
+        assert.ok(Math.hypot(x - point[0], y - point[1]) >= 4.5);
+      }
+      occupied.push([x, y]);
+    }
+  }
+});
+
+test('飞行路径逐格记录点数、同色跳、捷径和终点反弹，动画终点等于实际落点', () => {
+  for (const side of [0, 1, 2, 3]) {
+    assert.deepEqual(flight.route(side, -2, 6), [-1]);
+    assert.deepEqual(flight.route(side, -1, 3), [0, 1, 2]);
+    assert.deepEqual(flight.route(side, 2, 2), [3, 4, 8]);
+    assert.deepEqual(flight.route(side, 14, 2), [15, 16, 20, 33]);
+    assert.deepEqual(flight.route(side, 19, 1), [20, 33]);
+    assert.deepEqual(flight.route(side, 50, 3), [51, 52, 53]);
+    assert.deepEqual(flight.route(side, 55, 4), [56, 57, 56, 55]);
+    const state = flight.start();
+    state.turn = side;
+    state.planes[side][0] = 14;
+    flight.roll(state, 2);
+    flight.play(state, 0);
+    assert.equal(state.planes[side][0], 33);
+  }
+});
+
+test('同一机场或叠放的飞机只提供一种走法，独立的路线仍由玩家选择', () => {
+  const state = flight.start();
+  assert.deepEqual(flight.options(state), []);
+  flight.roll(state, 6);
+  assert.deepEqual(flight.options(state), [0]);
+  state.planes[2] = [10, -2, 10, -2];
+  assert.deepEqual(flight.options(state), [0, 1]);
+  state.planes[2] = [57, 10, 11, -1];
+  assert.deepEqual(flight.options(state), [1, 2, 3]);
+  state.dice = 3;
+  state.planes[2] = [-2, -2, 57, 57];
+  assert.deepEqual(flight.options(state), []);
+});
+
+test('飞行棋已确定点数时连点不能重掷或跳过有效走法', () => {
+  const state = flight.start();
+  assert.ok(flight.roll(state, 6));
+  assert.equal(flight.roll(state, 2), false);
+  assert.equal(state.dice, 6);
+  assert.equal(flight.pass(state), false);
+  flight.play(state, 0);
+  assert.equal(flight.play(state, 1), false);
+  assert.deepEqual(state.planes[2], [-1, -2, -2, -2]);
+});
+
+test('三家自动跳过后回到蓝队，不再提示上一次的连掷', () => {
+  const state = flight.start();
+  flight.roll(state, 6);
+  flight.play(state, 0);
+  assert.equal(state.last.turn, state.turn);
+  flight.roll(state, 3);
+  flight.play(state, 0);
+  for (let i = 0; i < 3; i++) {
+    flight.roll(state, 1);
+    flight.pass(state);
+  }
+  assert.equal(state.turn, 2);
+  assert.notEqual(state.last?.turn, state.turn);
+});
+
 test('飞行棋掷六起飞后再掷，无棋可走才能跳过', () => {
   const state = flight.start();
   assert.equal(state.turn, 2);
@@ -89,6 +179,79 @@ test('飞行棋掷六起飞后再掷，无棋可走才能跳过', () => {
   flight.roll(state, 1);
   assert.ok(flight.pass(state));
   assert.equal(state.turn, 0);
+});
+
+test('掷出的点数正好落在同色格时先撞机，再跳四格，经过的飞机不受影响', () => {
+  const state = flight.start();
+  state.planes[2][0] = 2;
+  // 蓝队经过红队的 29 格，落到 30 格，再跳到 34 格。
+  state.planes[0] = [29, 30, 30, 34];
+  flight.roll(state, 2);
+  flight.play(state, 0);
+  assert.deepEqual(state.planes[0], [29, -2, -2, -2]);
+  assert.equal(state.planes[2][0], 8);
+  assert.equal(state.last.hit, true);
+  assert.deepEqual(state.last.hits, [
+    { at: 4, side: 0, id: 1 }, { at: 4, side: 0, id: 2 }, { at: 8, side: 0, id: 3 },
+  ]);
+});
+
+test('同色跳接捷径时，每次落地都能撞机，飞越的格子安全', () => {
+  const state = flight.start();
+  state.planes[2][0] = 14;
+  state.planes[0] = [42, 46, 50, 7];
+  flight.roll(state, 2);
+  flight.play(state, 0);
+  assert.deepEqual(state.planes[0], [-2, -2, 50, -2]);
+  assert.equal(state.planes[2][0], 33);
+  assert.deepEqual(state.last.hits.map(hit => hit.at), [16, 20, 33]);
+});
+
+test('四队都按外圈实际格子撞机，同队可以叠放，撞回机场后要重新掷六', () => {
+  for (let side = 0; side < 4; side++) {
+    const state = flight.start();
+    const other = (side + 1) % 4;
+    state.turn = side;
+    state.planes[side] = [-1, 1, -2, -2];
+    state.planes[other] = [39, 39, 57, 57];
+    flight.roll(state, 1);
+    flight.play(state, 0);
+    assert.deepEqual(state.planes[other], [-2, -2, 57, 57]);
+    assert.equal(state.turn, other);
+    flight.roll(state, 5);
+    assert.deepEqual(flight.options(state), []);
+    flight.pass(state);
+    state.turn = side;
+    flight.roll(state, 1);
+    flight.play(state, 0);
+    assert.deepEqual(state.planes[side], [1, 1, -2, -2]);
+    assert.equal(state.last.hit, false);
+    flight.roll(state, 6);
+    assert.ok(flight.play(state, 0));
+    assert.equal(state.planes[other][0], -1);
+  }
+});
+
+test('路过外圈对手和进入本队归航线都不会误撞', () => {
+  const state = flight.start();
+  state.planes[2][0] = 50;
+  state.planes[0] = [25, 26, 27, 53];
+  flight.roll(state, 3);
+  flight.play(state, 0);
+  assert.equal(state.planes[2][0], 53);
+  assert.deepEqual(state.planes[0], [25, 26, 27, 53]);
+  assert.equal(state.last.hit, false);
+});
+
+test('挑战难度能识别同色跳之前的撞机机会，选机不改变棋局', () => {
+  const state = flight.start();
+  state.planes[2] = [2, 14, -2, -2];
+  state.planes[0][0] = 30;
+  flight.roll(state, 2);
+  const before = structuredClone(state);
+  assert.equal(flight.pick(state, 'normal'), 1);
+  assert.equal(flight.pick(state, 'hard'), 0);
+  assert.deepEqual(state, before);
 });
 
 test('飞行棋同色跳跃、捷径、撞机、终点反弹和四架归航', () => {

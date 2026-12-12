@@ -189,23 +189,42 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .point { display:grid; place-items:center; width:100%; height:100%; border-radius:50% }
 .board[aria-busy=true] .point { cursor:default }
 .stone,.piece {
-  position:absolute; width:89%; aspect-ratio:1; border-radius:50%; pointer-events:none;
-  box-shadow:0 2px 2px #80421988,inset 0 -2px 2px #0002;
+  display:grid; place-items:center; position:absolute; aspect-ratio:1;
+  border-radius:50%; pointer-events:none;
 }
-.stone.b { background:radial-gradient(circle at 34% 26%,#787579 2%,#373641 28%,#191724 70%) }
-.stone.w { background:radial-gradient(circle at 34% 26%,#fff 19%,#f1eee6 64%,#b6aba0) }
-.latest .stone:after { content:""; position:absolute; inset:36%; border-radius:50%; background:#ff6248 }
+.stone {
+  width:89%; translate:0 -3%;
+  box-shadow:0 1px 0 var(--rim),0 3px 3px #7d421a80,inset 0 1px 1px #ffffff59;
+}
+.stone.b {
+  --rim:#121222; color:white;
+  background:radial-gradient(ellipse at 32% 19%,#dfeaffab,transparent 19%),
+    radial-gradient(circle at 41% 28%,#586384,#282a40 48%,#111220 70%,#474361 95%);
+}
+.stone.w {
+  --rim:#bf977b; color:#412d43;
+  background:radial-gradient(ellipse at 34% 24%,#fff 20%,#fffefa 38%,#f6f0e7 61%,#c9bac1 90%);
+}
+.stone svg { position:absolute; width:100%; top:16% }
 .latest .stone,.latest .piece { animation:drop-in .25s ease-out }
+.latest:not(.winning) .stone { outline:2px solid #fa6935 }
 .piece {
-  width:91%; display:grid; place-items:center; font-size:calc(var(--size) * .049); font-weight:1000;
-  color:#39303a; background:linear-gradient(#fff2cc,#ffcf80);
-  border:1.5px solid #874924; box-shadow:0 2px #a15d29,inset 0 0 0 1px #ffecaa,inset 0 0 0 2px currentColor;
+  --rim:#252742; --shine:#797fa5;
+  width:93%; translate:0 -3%; font-size:calc(var(--size) * .046); font-weight:1000;
+  color:#272843; background:linear-gradient(155deg,var(--shine),var(--rim) 57%,var(--shine));
+  box-shadow:0 .13em var(--rim),0 .21em .17em #74371070,inset 0 1px 1px #ffffff8c;
 }
-.piece.r { color:#ba301f }
-.piece rt { font-size:.43em; line-height:1.02 }
-.piece ruby { line-height:1.06 }
+.piece.r { --rim:#af281c; --shine:#ff8960; color:#c92b20 }
+.piece:before {
+  content:""; position:absolute; inset:6.5%; border-radius:50%;
+  background:linear-gradient(145deg,#fffdee,#fff3cb 54%,#ffcf7c);
+  box-shadow:inset 0 0 0 1px #ffdf94,inset 0 1px 2px #aa582b55;
+}
+.piece ruby { position:relative; line-height:1; text-shadow:0 1px white }
+.piece rt { font-size:.43em; line-height:1 }
 .latest .piece { outline:2px solid #ec8031 }
-.point.selected .piece { outline:3px solid #08877e; background:#fff9b8; transform:translateY(-2px) }
+.point.selected .piece { outline:3px solid #08877e; transform:translateY(-2px) }
+.point.selected .piece:before { background:#fff9b8 }
 .target:after,.suggestion:after {
   content:""; position:absolute; width:34%; aspect-ratio:1; border-radius:50%;
   background:#169782; box-shadow:0 0 0 2px #fff9cc;
@@ -217,21 +236,167 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   animation:pulse .85s ease-in-out infinite alternate;
   box-shadow:0 0 0 2px #fff7c5,0 0 0 4px #149276,0 0 12px 4px #ffee4a;
 }
-.board.flight { background:#fffbed; box-shadow:inset 0 2px 5px #f1d793 }
+/* 飞行棋用浅色天空和机场，花纹只留在棋盘以外。 */
+body:has(.match.flight) #landscape {
+  background:linear-gradient(#93daff, #dff7ff 53%, #bfe8ff);
+}
+body:has(.match.flight) :is(.meadow,.leaves) { display:none }
+body:has(.match.flight) .sky { opacity:.65 }
+.match.flight .frame {
+  background:#fff; border:2px solid #77bde8; padding:calc(var(--size)*.012);
+  border-radius:calc(var(--size)*.074);
+  box-shadow:0 5px #76b7df,0 9px #397ab924,0 16px 34px #3781ae30;
+}
+.board.flight { background:#fbfdff; box-shadow:none; border-radius:calc(var(--size)*.062) }
+.match.flight .bubble { border-color:#86c9e6; background:white; box-shadow:0 3px #5b9cb739 }
+.flight-message { display:flex; align-items:center; gap:.4em }
 .plane {
-  position:absolute; translate:-50% -50%; width:6.2%; aspect-ratio:1; padding:.3%;
-  color:var(--team); border:1px solid currentColor; border-radius:50%;
-  background:white; box-shadow:0 2px 1px #633f2599; display:grid; place-items:center;
+  display:grid; place-items:center; position:absolute; translate:-50% -50%;
+  --diameter:6.4;
+  width:calc(var(--diameter) * 1%); aspect-ratio:1; border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 0 var(--team),0 2px 3px #16305a40;
 }
-.plane svg { width:100%; transform:rotate(30deg) }
+.toy-plane {
+  position:absolute; width:102%; aspect-ratio:1; pointer-events:none;
+  transform:translateZ(0);
+  background:url("assets/planes.webp") calc(var(--side) * 100% / 3) 50% / 400% 100% no-repeat;
+  filter:drop-shadow(0 1px .7px #142d5a66);
+}
+.plane.parked {
+  width:10.55%; background:linear-gradient(150deg,white 50%,#e4f3ff);
+  box-shadow:inset 0 -2px 0 #28538118,0 2px 2px #34567536;
+}
+.parked .toy-plane {
+  transform:translate3d(0,-3%,0);
+  filter:drop-shadow(0 calc(var(--size)*.006) calc(var(--size)*.003) #17366166);
+}
+.plane b,.plane strong {
+  position:absolute; z-index:1; display:grid; place-items:center;
+  color:white; border:1.4px solid white; box-shadow:0 1px 2px #23395760;
+  translate:-50% -50%; font-family:system-ui,sans-serif; font-weight:950; line-height:1;
+}
 .plane b {
-  position:absolute; right:-28%; top:-27%; background:var(--team); color:white;
-  width:1.3em; border-radius:50%; font:900 calc(var(--size)*.031)/1.3 sans-serif;
+  left:calc(50% + var(--stack-x) * 100% / var(--diameter));
+  top:calc(50% + var(--stack-y) * 100% / var(--diameter));
+  background:#263e5b; padding:.12em .21em;
+  border-radius:1em; font-size:max(9px,calc(var(--size)*.025));
 }
-.plane.allowed { z-index:2; background:#fff8ab; outline:2px solid #6e5425; animation:pulse .65s ease-in-out infinite alternate }
-.dice { width:37px; animation:roll .35s ease-out }
-[data-pick] { padding:4px; flex-direction:column; gap:0; width:48px; border-radius:14px; font:bold 17px sans-serif }
-[data-pick] svg { width:24px; color:var(--team); transform:rotate(35deg) }
+.plane strong {
+  left:calc(50% + var(--number-x) * 100% / var(--diameter));
+  top:calc(50% + var(--number-y) * 100% / var(--diameter));
+  width:69%; aspect-ratio:1; border-radius:50%;
+  background:#1b528d; font-size:max(11px,calc(var(--size)*.034));
+}
+.plane.allowed {
+  z-index:2; background:#fffbdc;
+  box-shadow:0 0 0 2px #ffa81f,0 2px 5px #0b437450;
+  animation:signal 1s ease-in-out infinite alternate;
+}
+.plane.flying {
+  pointer-events:none; z-index:4; width:15%; background:none; box-shadow:none;
+  will-change:top,left,transform;
+}
+.flying .toy-plane {
+  transform:none;
+  filter:drop-shadow(0 calc(var(--size)*.02) calc(var(--size)*.008) #1b3a6b5c);
+}
+.plane.returning { z-index:5 }
+.flight-burst {
+  position:absolute; z-index:6; pointer-events:none; width:16%; translate:-50% -50%;
+  filter:drop-shadow(0 1px 1px #a65c2299); animation:flight-burst .46s ease-out forwards;
+}
+@keyframes flight-burst {
+  from { transform:scale(.4) rotate(-12deg) }
+  40% { opacity:1 }
+  to { transform:scale(1.3) rotate(15deg); opacity:0 }
+}
+@keyframes signal { to { box-shadow:0 0 0 3px #ffc025,0 0 0 5px #ffcf4257 } }
+.match.flight .actions { --height:clamp(62px,9svh,84px); height:var(--height); gap:clamp(7px,1vw,13px) }
+.match.flight .actions .primary {
+  height:100%; min-width:0; width:min(72vw,300px); max-width:100%;
+  border-radius:25px; gap:1.1em; font-size:clamp(22px,3.35vh,30px);
+}
+.flight-info {
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  height:100%; min-width:10em; padding:5px 18px; color:#235578;
+  font-size:clamp(17px,2.75vh,23px); background:#fff9; border-radius:22px;
+}
+[data-pick] {
+  width:clamp(48px,7.2svh,70px); height:88%; min-height:44px; padding:0;
+  color:#493620; font-size:clamp(15px,2.3vh,19px);
+  border:2px solid #f2ad23; border-radius:17px; box-shadow:0 4px #eda326;
+}
+[data-pick] strong {
+  width:1.42em; height:1.42em; border-radius:50%; background:var(--team);
+  color:#fff; font:1000 1.25em/1.42 system-ui;
+}
+.match.flight[data-turn="1"] [data-pick] strong { color:#522e11 }
+.match.flight .utility .action { color:#365f7d; background:#fafdff; border-color:#acd7ed; --ledge:#78b9de }
+
+/* 六个面共用一套点阵。旋转容器只管朝向，外层单独负责弹跳。 */
+.die-view,.roll-value {
+  --die-size:calc(var(--height)*.61);
+  display:block; position:relative; flex:none; width:var(--die-size); height:var(--die-size);
+}
+.die-view { perspective:calc(var(--die-size)*7) }
+.die-cube {
+  position:absolute; inset:0; transform-style:preserve-3d;
+  transform:rotateY(var(--ry)) rotateX(var(--rx));
+}
+[data-action=roll] .die-view { --die-size:calc(var(--height)*.52) }
+[data-action=roll] .die-cube { transform:rotateX(-23deg) rotateY(32deg) rotateZ(-8deg) }
+.die-face {
+  position:absolute; inset:0; display:grid;
+  grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); place-items:center;
+  padding:10%; border-radius:17%;
+  background:linear-gradient(135deg,white 40%,#fff4d9);
+  color:#28528b; box-shadow:inset 0 0 0 1px #0001,inset 0 -2px 0 #79492e26;
+  backface-visibility:hidden;
+}
+.die-cube .die-face {
+  transform-style:preserve-3d;
+  transform:rotateX(var(--x)) rotateY(var(--y)) translateZ(calc(var(--die-size)*.495));
+}
+/* 骰面是圆角的，向内补一层，斜视时角上不会透出棋盘。 */
+.die-cube .die-face::before {
+  content:""; position:absolute; inset:4%; background:#ffeac5;
+  transform:translateZ(calc(var(--die-size)*-.04));
+}
+.die-face:is([data-value="1"],[data-value="4"]) { color:#f25242 }
+.die-face i {
+  width:76%; aspect-ratio:1; border-radius:50%; background:currentColor;
+  box-shadow:inset 0 1px 1px #2f27484d;
+}
+.die-face[data-value="1"] i { width:124% }
+.roll-value { box-shadow:0 3px 0 #8fbccd; border-radius:17% }
+.roll-stage { display:grid; place-items:center; pointer-events:none }
+.board .roll-stage {
+  position:absolute; z-index:6; inset:0; border-radius:inherit;
+  background:radial-gradient(ellipse,#20578e55, #346a9b2e 50%, transparent 78%);
+}
+.board .roll-stage .die-view { --die-size:calc(var(--size)*.23) }
+.roll-stage .die-view { animation:bounce-die var(--roll-time) linear both }
+.roll-stage .die-cube { animation:tumble var(--roll-time) ease-out both }
+.roll-stage:before {
+  content:""; position:absolute; width:24%; height:6%; border-radius:50%;
+  background:#1f477444; filter:blur(4px); transform:translateY(220%);
+}
+.flight-info .roll-stage:before { display:none }
+@keyframes bounce-die {
+  0% { transform:translate(-45%,-75%) scale(.58) }
+  20% { transform:translate(-20%,-95%) scale(.97) }
+  43% { transform:translate(8%,0) scale(1.08,.94) }
+  59% { transform:translate(18%,-42%) scale(1.04) }
+  74% { transform:translate(8%,1%) scale(1.04,.96) }
+  87% { transform:translate(2%,-12%) }
+  100% { transform:translate(0,0) }
+}
+@keyframes tumble {
+  from { transform:rotateY(calc(var(--ry) - 550deg)) rotateX(calc(var(--rx) + 515deg)) rotateZ(-80deg) }
+  75% { transform:rotateY(calc(var(--ry) + 18deg)) rotateX(calc(var(--rx) - 16deg)) rotateZ(9deg) }
+  to { transform:rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(0) }
+}
 @media (orientation:portrait) and (max-height:740px) {
   .match { gap:10px; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:max(10px,env(safe-area-inset-bottom)) }
   .turn .avatar { width:49px }
@@ -267,8 +432,10 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   .actions { gap:7px; min-height:48px }
   .action,.utility .action { font-size:15px; padding:6px 12px; min-height:44px }
   .utility .action { padding-inline:8px }
-  [data-pick] { width:40px; min-height:44px }
-  .dice { width:28px }
+  .match.flight .actions { --height:56px; gap:5px }
+  .match.flight .actions .primary { width:min(36vw,245px); font-size:19px }
+  [data-pick] { width:44px; border-radius:14px }
+  .roll-value { --die-size:29px }
 }
 
 @media (orientation:portrait) and (max-height:605px) {
@@ -374,7 +541,7 @@ dialog h2:focus { outline:none }
   .result p { font-size:14px }
   .bubble { font-size:14px }
   .actions { gap:8px }
-  [data-pick] { width:43px }
+  .match.flight .actions { --height:54px }
 }
 
 .blink,.head,.ear,.illustration,.propeller,.celebrant,.crown,.heart,.trophy,.paw {
@@ -415,7 +582,6 @@ dialog h2:focus { outline:none }
 @keyframes twinkle { from { opacity:.47 } to { opacity:1 } }
 @keyframes bop { 38% { transform:translateY(-3%) rotate(3deg) } 75% { transform:rotate(-2deg) } }
 @keyframes drop-in { 0% { transform:scale(1.35); opacity:.2 } 68% { transform:scale(.93) } }
-@keyframes roll { from { transform:rotate(-180deg) scale(.65) } }
 @keyframes pulse { to { transform:scale(1.1) } }
 @keyframes shower {
   0% { opacity:0; transform:translate(0,-24px) rotate(0deg) }

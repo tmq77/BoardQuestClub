@@ -236,14 +236,24 @@ const Games = (() => {
   // -2 在机场，-1 在起飞点，0…51 在外圈，52…57 在各队归航线上。
   const trackIndex = (side, distance) => (13 * side + distance) % 52;
 
-  function land(side, position, dice) {
-    if (position === -2) return -1;
-    let next = position + dice;
-    if (next > 57) return 114 - next;
-    if (next > 0 && next !== 20 && next + 4 < 52 && trackIndex(side, next) % 4 === side) {
-      next += 4;
+  // 同一条路线用于动画、电脑决策和落子。跳格和捷径各算一次飞跃。
+  function route(side, position, dice) {
+    if (position === -2) return [-1];
+    const steps = [];
+    for (let step = 1; step <= dice; step++) {
+      const distance = position + step;
+      steps.push(distance > 57 ? 114 - distance : distance);
     }
-    return next === 20 ? 33 : next;
+    const next = position + dice;
+    if (next > 0 && next !== 20 && next + 4 < 52 && trackIndex(side, next) % 4 === side) {
+      steps.push(next + 4);
+    }
+    if (steps.at(-1) === 20) steps.push(33);
+    return steps;
+  }
+
+  function land(side, position, dice) {
+    return route(side, position, dice).at(-1);
   }
 
   function choices(state) {
@@ -252,6 +262,12 @@ const Games = (() => {
       if (position === 57 || (position === -2 && state.dice !== 6)) return [];
       return [id];
     });
+  }
+
+  // 从相同位置出发的飞机走法相同，操作栏只需保留一架作为代表。
+  function options(state) {
+    const team = state.planes[state.turn];
+    return choices(state).filter(id => team.indexOf(team[id]) === id);
   }
 
   function roll(state, dice = Math.floor(Math.random() * 6) + 1) {
@@ -264,33 +280,41 @@ const Games = (() => {
   function pass(state) {
     if (!state.dice || state.winner !== null || choices(state).length > 0) return false;
     state.turn = (state.turn + 1) % 4;
+    state.last = null;
     state.dice = 0;
     return true;
   }
 
-  function collisions(state, next) {
-    if (next < 0 || next >= 52) return [];
-    const goal = trackIndex(state.turn, next);
+  function collisions(state, at) {
+    if (at < 0 || at >= 52) return [];
+    const goal = trackIndex(state.turn, at);
     const hits = [];
     state.planes.forEach((team, side) => {
       if (state.turn === side) return;
       team.forEach((position, id) => {
         if (position >= 0 && position < 52 && trackIndex(side, position) === goal) {
-          hits.push([side, id]);
+          hits.push({ at, side, id });
         }
       });
     });
     return hits;
   }
 
+  function flightPlan(state, id) {
+    const { planes, turn, dice } = state;
+    const steps = route(turn, planes[turn][id], dice);
+    // 骰子步数走完才落地，后续同色跳和捷径也各落地一次。起飞点不在外圈。
+    const hits = steps.slice(dice - 1).flatMap(at => collisions(state, at));
+    return { turn, id, next: steps.at(-1), steps, hits, hit: hits.length > 0 };
+  }
+
   function fly(state, id) {
     if (!choices(state).includes(id)) return false;
     const { planes, turn, dice } = state;
-    const next = land(turn, planes[turn][id], dice);
-    const hits = collisions(state, next);
-    for (const [side, plane] of hits) planes[side][plane] = -2;
-    planes[turn][id] = next;
-    state.last = { turn, id, next, hit: hits.length > 0 };
+    const plan = flightPlan(state, id);
+    for (const hit of plan.hits) planes[hit.side][hit.id] = -2;
+    planes[turn][id] = plan.next;
+    state.last = plan;
     if (planes[turn].every(position => position === 57)) state.winner = turn;
     if (dice !== 6) state.turn = (turn + 1) % 4;
     state.dice = 0;
@@ -302,15 +326,17 @@ const Games = (() => {
     if (level === 'easy') return options[Math.floor(Math.random() * options.length)];
     const score = id => {
       const position = state.planes[state.turn][id];
-      const next = land(state.turn, position, state.dice);
+      const { next, hits } = flightPlan(state, id);
       if (next === 57) return 100;
       if (next === -1) return 24;
-      const bonus = level === 'hard' ? collisions(state, next).length * 31 : 0;
+      const bonus = level === 'hard' ? hits.length * 31 : 0;
       return next - position + bonus;
     };
     return options.sort((a, b) => score(b) - score(a))[0];
   }
-  const flight = { start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, land, trackIndex };
+  const flight = {
+    start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
+  };
 
   return { human, resultFor, gomoku, xiangqi, flight };
 })();

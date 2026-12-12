@@ -166,6 +166,43 @@ const Art = (() => {
     ).join('') + paw(49,180,'#45404a',-30) + paw(191,179,'#45404a',30);
   }
 
+  // 贴图从左到右依次为红、黄、蓝、绿。编号和叠放数量独立于机身显示。
+  function planeToken(side, number = null, count = 1) {
+    const plane = `<span class="toy-plane" style="--side:${side}" aria-hidden="true"></span>`;
+    const badge = number === null ? '' : `<strong>${number}</strong>`;
+    return plane + badge + (count > 1 ? `<b>×${count}</b>` : '');
+  }
+
+  // 坐标以棋盘百分比表示。优先用对角的空位，转弯处也可以把标记放到正上、下、左、右。
+  function badgePosition([x, y], occupied, stack) {
+    const offsets = [[2.7, 2.7], [-2.7, -2.7], [2.7, -2.7], [-2.7, 2.7],
+      [3.8, 0], [-3.8, 0], [0, 3.8], [0, -3.8]];
+    let best;
+    let clearance = -1;
+    for (const [dx, dy] of offsets) {
+      const u = Math.max(2.6, Math.min(97.4, x + (stack ? -dx : dx)));
+      const v = Math.max(2.6, Math.min(97.4, y + (stack ? -dy : dy)));
+      if (Math.hypot(u - x, v - y) < 3) continue;
+      // 留够一架飞机和一枚标记的半径后，保留优先位置。
+      let space = 5.5;
+      for (const [a, b] of occupied) {
+        if (x !== a || y !== b) space = Math.min(space, Math.hypot(u - a, v - b));
+      }
+      if (space > clearance) {
+        best = [u, v];
+        clearance = space;
+      }
+    }
+    return best;
+  }
+
+  function stoneFace(winning) {
+    const eyes = winning ? 'M17 31Q23 20 29 31M51 31Q57 20 63 31' : 'M24 26V32M56 26V32';
+    return svg(`<path d="${eyes}" fill="none" stroke="currentColor" stroke-width="6"/>
+      <path d="M32 36Q40 48 48 36" fill="none" stroke="currentColor" stroke-width="4.5"/>
+      <path d="M12 40H18M62 40H68" stroke="#ff8893" stroke-width="6"/>`, '0 0 80 60');
+  }
+
   function aircraft() {
     return `<g stroke="${ink}" stroke-width="4">
       <path d="M88 177Q-2 153 5 176Q16 198 82 198M152 177Q242 153 235 176Q224 198 158 198" fill="#f4604b"/>
@@ -327,7 +364,10 @@ const Art = (() => {
     return leaves + sky + meadow() + leaves;
   }
 
-  return { figures, svg, icon, sparkle, star, sprout, cloud, flower, avatar, picture, finale, logo, landscape };
+  return {
+    figures, svg, icon, sparkle, star, sprout, cloud, flower, avatar, picture, finale, logo, landscape,
+    planeToken, badgePosition, stoneFace,
+  };
 })();
 
 if (typeof module !== 'undefined') module.exports = Art;

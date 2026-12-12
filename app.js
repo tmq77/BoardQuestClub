@@ -28,8 +28,11 @@
       name: '飞行棋', pinyin: 'fēi xíng qí', friend: '飞飞兔', reading: 'fēi fēi tù',
       rules: [
         ['掷到六才能起飞，还能再掷一次！', 'zhì dào liù cái néng qǐ fēi, hái néng zài zhì yí cì'],
-        ['落到同色格跳四格，遇到箭头走捷径。', 'luò dào tóng sè gé tiào sì gé, yù dào jiàn tóu zǒu jié jìng'],
-        ['遇上对手，送它回机场。', 'yù shàng duì shǒu, sòng tā huí jī chǎng'],
+        ['只有一种走法时，飞机会自己飞。', 'zhǐ yǒu yì zhǒng zǒu fǎ shí, fēi jī huì zì jǐ fēi'],
+        ['点飞机或号码选一架。', 'diǎn fēi jī huò hào mǎ xuǎn yí jià'],
+        ['同色跳四格，同色闪电飞捷径。', 'tóng sè tiào sì gé, tóng sè shǎn diàn fēi jié jìng'],
+        ['落到对手那格，送它回机场。', 'luò dào duì shǒu nà gé, sòng tā huí jī chǎng'],
+        ['路过不撞，同队能叠放。', 'lù guò bú zhuàng, tóng duì néng dié fàng'],
         ['超过终点就往回走。', 'chāo guò zhōng diǎn jiù wǎng huí zǒu'],
         ['四架飞机都到终点就赢啦！', 'sì jià fēi jī dōu dào zhōng diǎn jiù yíng la'],
       ],
@@ -42,7 +45,7 @@
     r: ['红方', 'hóng fāng'], b: ['黑方', 'hēi fāng'], w: ['白方', 'bái fāng'],
     0: ['红队', 'hóng duì'], 1: ['黄队', 'huáng duì'], 2: ['蓝队', 'lán duì'], 3: ['绿队', 'lǜ duì'],
   };
-  const teams = ['#e04b46', '#e6a01b', '#2281db', '#30a777'];
+  const teams = ['#ed5658', '#eda31c', '#2784ed', '#19ae80'];
   let game, state, mode, level;
   let selected, hint, timer, message;
   let soundOn = true;
@@ -196,8 +199,10 @@
       if (targets.includes(at)) classes.push('target');
       if (at === selected) classes.push('selected');
       if (at === hint) classes.push('suggestion');
-      if (at === (chess ? state.last?.[1] : state.last)) classes.push('latest');
-      if (state.line?.includes(at)) classes.push('winning');
+      const latest = at === (chess ? state.last?.[1] : state.last);
+      const winning = state.line?.includes(at);
+      if (latest) classes.push('latest');
+      if (winning) classes.push('winning');
       let token = '';
       let name = '空位';
       if (piece) {
@@ -206,7 +211,8 @@
           name += figures[piece][0];
           token = `<span class="piece ${piece[0]}">${label(...figures[piece])}</span>`;
         } else {
-          token = `<span class="stone ${piece}"></span>`;
+          const face = latest || winning ? Art.stoneFace(winning) : '';
+          token = `<span class="stone ${piece}">${face}</span>`;
         }
       }
       return `<button class="${classes.join(' ')}" data-at="${at}" aria-label="${Math.floor(at / cols) + 1} 行 ${at % cols + 1} 列 ${name}">${token}</button>`;
@@ -217,101 +223,169 @@
       ${cells}</div></div>`;
   }
 
-  // Rotate one quadrant around the centre to keep the four routes identical.
-  function rotate([x,y], turns) {
-    for (let i = 0; i < turns; i++) [x,y] = [100-y,x];
-    return [x,y];
-  }
-  const quadrant = [[56,5],[62,5],[67,10],[67,16],[67,22],[67,28],[68,34],
-    [74,34],[80,34],[86,34],[92,34],[95,41],[95,50]];
-  const track = teams.flatMap((_,side) => quadrant.map(point => rotate(point,side)));
-
-  function planePoint(side,id,distance) {
-    if (distance === -2) return rotate([80 + id%2*11,9 + Math.floor(id/2)*11],side);
-    if (distance === -1) return rotate([71,4],side);
-    if (distance < 52) return track[Games.flight.trackIndex(side,distance)];
-    return rotate([50,12 + 6.5*(distance-52)],side);
+  // 13 个位置旋转四次构成外圈。每个机场的起飞点挨着该队的第一格。
+  function rotate([x, y], turns) {
+    for (let i = 0; i < turns; i++) [x, y] = [100 - y, x];
+    return [x, y];
   }
 
-  const plane = '<path d="M12 1Q14 1 14 6V9L22 14V17L14 14V19L17 21V23L12 22L7 23V21L10 19V14L2 17V14L10 9V6Q10 1 12 1" fill="currentColor"/>';
+  const quadrant = [
+    [56.4, 4.4], [62.8, 4.4], [67.35, 8.95], [67.35, 15.35], [67.35, 21.75], [67.35, 28.15],
+    [71.85, 32.65], [78.25, 32.65], [84.65, 32.65], [91.05, 32.65], [95.6, 37.2], [95.6, 43.6], [95.6, 50],
+  ];
+  const track = teams.flatMap((_, side) => quadrant.map(point => rotate(point, side)));
+
+  function planePoint(side, id, distance) {
+    if (distance === -2) return rotate([78.8 + id % 2 * 12.2, 9 + Math.floor(id / 2) * 12.2], side);
+    if (distance === -1) return rotate([58, 12.4], side);
+    if (distance < 52) return track[Games.flight.trackIndex(side, distance)];
+    return rotate([50, 10.8 + 6.4 * (distance - 52)], side);
+  }
+
+  function airport(side, active) {
+    const color = teams[side];
+    const berths = state.planes[side].map((distance, id) => {
+      const [x, y] = planePoint(0, id, -2);
+      return `<g transform="translate(${x} ${y})">
+        <circle r="5.03" fill="#fff" opacity="${distance === -2 ? 1 : .55}"/>
+        ${distance === 57 ? Art.star(0, 0, .195) : ''}
+      </g>`;
+    }).join('');
+    return `<g transform="rotate(${side * 90} 50 50)">
+      <rect x="71.8" y="2" width="26.2" height="26.2" rx="5" fill="${color}"
+        fill-opacity="${active ? .28 : .12}" stroke="${color}" stroke-opacity="${active ? 1 : .35}"
+        stroke-width="${active ? .88 : .38}"/>
+      ${berths}
+      <path d="M58 12L56.4 4.4" stroke="${color}" stroke-width=".7" stroke-dasharray=".6 1.25"/>
+      <circle cx="58" cy="12.4" r="3.4" fill="${color}" opacity=".18"/>
+      <path d="M56.4 13.3L57.8 11.2L59.6 12.8" stroke="${color}" fill="none" stroke-width="1"/>
+      <rect x="47" y="7.8" width="6" height="38.8" rx="3" fill="${color}" opacity=".15"/>
+      ${Array.from({ length: 6 }, (_, i) => `<g transform="translate(50 ${10.8 + i * 6.4})">
+        <circle r="2.6" fill="${color}" opacity=".8"/>
+        <path d="M-1.12-.45L0 .65L1.12-.45" stroke="white" stroke-width=".76" fill="none"/>
+      </g>`).join('')}
+    </g>`;
+  }
 
   function flightMap() {
-    let map = '';
-    teams.forEach((color,side) => {
-      map += `<g transform="rotate(${90*side} 50 50)">
-        <rect x="74.6" y="3.6" width="21.8" height="21.8" rx="5" fill="${color}"/>
-        <circle cx="71" cy="4" r="3" fill="${color}"/>
-        <path d="M50 49L44 43V12Q50 6 56 12V43Z" fill="${color}" opacity=".22"/>
-        <path d="M50 5V45" stroke="${color}" stroke-width="4.6"/>
-        <path d="M43 43L50 50L57 43" fill="${color}"/>
-        <path d="M41 10L41 24M38 21L41 25L44 21" fill="none" stroke="${color}" stroke-width="1.3"/>
-        ${Array.from({length:6},(_,i)=>`<circle cx="50" cy="${12+6.5*i}" r="2.7" fill="white" stroke="${color}" stroke-width=".8"/>`).join('')}
+    const airports = teams.map((_, side) => airport(side, state.turn === side)).join('');
+    const runway = track.map(([x, y], index) => {
+      const side = index % 4;
+      const shortcut = index === Games.flight.trackIndex(side, 20);
+      return `<g transform="translate(${x} ${y})">
+        <circle r="2.76" fill="${teams[side]}" opacity="${shortcut ? 1 : .68}"/>
+        ${shortcut ? '<path d="M.75-2L-1.55.25H-.22L-.77 2L1.55-.42H.22Z" fill="white"/>' : ''}
       </g>`;
-      const [x,y] = planePoint(side,0,20);
-      const [a,b] = planePoint(side,0,33);
-      const angle = Math.atan2(b-y,a-x)*180/Math.PI;
-      map += `<g transform="translate(${x} ${y}) rotate(${angle})">
-        <path d="M0 0H35" stroke="${color}" stroke-width=".75" stroke-dasharray="1.4 1.4"/>
-        <path d="M31-2L36 0L31 2Z" fill="${color}"/></g>`;
-    });
-    map += `<polygon points="${track.join(' ')}" fill="none" stroke="#ead3a2" stroke-width="5.6"/>`;
-    track.forEach(([x,y],i) => {
-      map += `<circle cx="${x}" cy="${y}" r="2.95" fill="${teams[i%4]}"/><circle cx="${x}" cy="${y}" r="1.8" fill="#fff" opacity=".8"/>`;
-    });
-    return svg(map, '0 0 100 100', 'grid-lines');
+    }).join('');
+    return svg(`${airports}
+      <polygon points="${track.join(' ')}" fill="none" stroke="#deeaf1" stroke-width="6.2"/>
+      ${runway}<circle cx="50" cy="50" r="5.5" fill="#fff" stroke="#ffe1a0" stroke-width=".44"/>
+      ${Art.star(50,50,.233)}
+      <path d="M48.95 49.85v.52M51.05 49.85v.52M49.4 51.1q.6 .74 1.2 0" stroke="#844622" stroke-width=".42" fill="none"/>`,
+    '0 0 100 100', 'grid-lines');
   }
 
   function flightBoard(busy) {
-    const choices = busy ? [] : Games.flight.choices(state);
-    const stacks = new Map();
-    state.planes.forEach((planes,side) => planes.forEach((distance,id) => {
-      const point = planePoint(side,id,distance);
-      const key = point.join();
-      if (!stacks.has(key)) stacks.set(key,[]);
-      stacks.get(key).push({point,side,id,distance});
-    }));
-    const tokens = Array.from(stacks.values()).map(group => {
-      const {point:[x,y],side,id,distance} = group[0];
-      const active = side === state.turn && choices.includes(id);
-      const team = sides[side][0];
+    const options = busy ? [] : Games.flight.options(state);
+    const choosing = options.length > 1;
+    const centers = state.planes.map((team, side) => team.map((distance, id) =>
+      distance === 57 ? null : planePoint(side, id, distance)));
+    const occupied = centers.flat().filter(Boolean);
+
+    function badgeStyle(center, kind) {
+      const point = Art.badgePosition(center, occupied, kind === 'stack');
+      occupied.push(point);
+      const [x, y] = point.map((value, axis) => (value - center[axis]).toFixed(1));
+      return `--${kind}-x:${x};--${kind}-y:${y};`;
+    }
+
+    const tokens = state.planes.map((team, side) => team.map((distance, id) => {
+      const parked = distance === -2;
+      if (distance === 57 || (!parked && team.indexOf(distance) !== id)) return '';
+      const count = parked ? 1 : team.filter(position => position === distance).length;
+      const center = centers[side][id];
+      const [x, y] = center;
+      const active = side === state.turn && choosing && (parked ? state.dice === 6 : options.includes(id));
+      let badges = count > 1 ? badgeStyle(center, 'stack') : '';
+      if (active && !parked) badges += badgeStyle(center, 'number');
+      const stack = count > 1 ? `，共 ${count} 架` : '';
+      const title = `${sides[side][0]} ${id + 1} 号机${parked ? ' 起飞' : stack}`;
       return `<button data-plane="${side}-${id}" data-distance="${distance}"
-        aria-label="${team} ${id+1} 号机" class="plane ${active ? 'allowed' : ''}"
-        style="--team:${teams[side]};left:${x}%;top:${y}%" ${active ? '' : 'disabled'}>
-          ${svg(plane,'0 0 24 24')}${group.length > 1 ? `<b>${group.length}</b>` : ''}
-        </button>`;
-    }).join('');
+        class="plane ${parked ? 'parked' : ''} ${active ? 'allowed' : ''}"
+        style="--team:${teams[side]};left:${x}%;top:${y}%;${badges}" ${active ? '' : 'disabled'} aria-label="${title}">
+        ${Art.planeToken(side, active && !parked ? id + 1 : null, count)}
+      </button>`;
+    }).join('')).join('');
     return `<div class="frame"><div class="board flight" role="group" aria-label="飞行棋棋盘" aria-busy="${busy}">
       ${flightMap()}${tokens}</div></div>`;
   }
 
-  function dice(value) {
-    const dots = [[5,5],[19,19],[19,5],[5,19],[5,12],[19,12]];
-    const faces = dots.slice(0, value - value%2);
-    if (value % 2) faces.push([12,12]);
-    return svg(`<rect x="1" y="1" width="22" height="22" rx="5" fill="white" stroke="#be7344" stroke-width="1.5"/>
-      ${faces.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#d9533a"/>`).join('')}`,'0 0 24 24','dice');
+  // 先为骰子确定点数，最后正对玩家的那一面与棋局使用同一个值。
+  const faces = [
+    [0, 0, [4]], [0, 90, [0, 8]], [-90, 0, [0, 4, 8]],
+    [90, 0, [0, 2, 6, 8]], [0, -90, [0, 2, 4, 6, 8]], [0, 180, [0, 2, 3, 5, 6, 8]],
+  ];
+  function dieFace(value) {
+    const [x, y, dots] = faces[value - 1];
+    return `<span class="die-face" data-value="${value}" style="--x:${x}deg;--y:${y}deg">
+      ${dots.map(dot => `<i style="grid-area:${1 + Math.floor(dot / 3)}/${1 + dot % 3}"></i>`).join('')}
+    </span>`;
+  }
+
+  function cube(value) {
+    const [x, y] = faces[value - 1];
+    return `<span class="die-view" aria-hidden="true">
+      <span class="die-cube" style="--rx:${-x}deg;--ry:${-y}deg">
+        ${faces.map((_, i) => dieFace(i + 1)).join('')}
+      </span>
+    </span>`;
   }
 
   function flightActions(busy) {
-    const choices = Games.flight.choices(state);
-    if (busy) return state.dice ? dice(state.dice) : icon('solo');
-    if (!state.dice) return action('roll',dice(5)+label('掷骰子','zhì tóu zi'),'primary');
-    if (!choices.length) return action('pass',dice(state.dice)+label('下一队','xià yí duì'));
-    return dice(state.dice) + choices.map(id => `<button data-pick="${id}" style="--team:${teams[state.turn]}" aria-label="选择${id+1}号机">
-      ${svg(plane,'0 0 24 24')}${id+1}</button>`).join('');
+    if (!state.dice) {
+      if (busy) return '';
+      return action('roll', cube(5) + label('掷骰子','zhì tóu zi'), 'primary');
+    }
+    const result = `<span class="roll-value" aria-label="${state.dice} 点">${dieFace(state.dice)}</span>`;
+    const options = Games.flight.options(state);
+    if (busy || options.length <= 1) {
+      let next = label('向前飞','xiàng qián fēi');
+      if (options.length === 0) next = label('下次再飞','xià cì zài fēi');
+      else if (options.length === 1 && state.planes[state.turn][options[0]] === -2) next = label('起飞啦！','qǐ fēi la');
+      else if (busy) next = label('选飞机','xuǎn fēi jī');
+      return `<span class="flight-info">${result}${next}</span>`;
+    }
+    const buttons = options.map(id => {
+      const parked = state.planes[state.turn][id] === -2;
+      const title = parked ? '起飞' : `选择${id + 1}号机`;
+      return `<button data-pick="${id}" aria-label="${title}" style="--team:${teams[state.turn]}">
+        ${parked ? label('起飞', 'qǐ fēi') : `<strong>${id + 1}</strong>`}
+      </button>`;
+    });
+    return result + buttons.join('');
+  }
+
+  function flightStatus(busy) {
+    if (busy) return label('电脑回合','diàn nǎo huí hé');
+    if (state.dice) {
+      const count = Games.flight.options(state).length;
+      if (count > 1) return label('选一架飞机','xuǎn yí jià fēi jī');
+      if (!count) return label('要掷到 6 哦','yào zhì dào liù o');
+      return label(`掷到 ${state.dice} 点`, `zhì dào ${state.dice} diǎn`);
+    }
+    if (state.last?.turn === state.turn) return label('再掷一次','zài zhì yí cì');
+    const waiting = state.planes[state.turn].every(p => p === -2 || p === 57);
+    if (waiting) return label('掷 6 起飞','zhì liù qǐ fēi');
+    return label('轮到你啦','lún dào nǐ la');
   }
 
   function status(busy) {
     if (state.winner === 'draw') return label('和棋啦！','hé qí la');
     if (state.winner !== null) return label(...sides[state.winner]) + label('赢啦！','yíng la');
-    let text = label(...sides[state.turn]);
+    const text = label(...sides[state.turn]);
+    if (game === 'flight') return text + `<span class="flight-message">${flightStatus(busy)}</span>`;
     if (busy) return text + label('思考中','sī kǎo zhōng');
     if (message) return text + message;
-    if (game === 'flight') {
-      if (!state.dice) return text + label('掷骰子吧','zhì tóu zi ba');
-      return text + (Games.flight.choices(state).length ?
-        label('选一架飞机','xuǎn yí jià fēi jī') : label('这轮不能飞','zhè lún bù néng fēi'));
-    }
     if (game === 'xiangqi' && Games.xiangqi.inCheck(state.board,state.turn)) {
       return text + label('被将军啦！','bèi jiāng jūn la');
     }
@@ -329,7 +403,7 @@
     else controls = level === 'hard' ? '' : action('hint',icon('hint') + label('看提示','kàn tí shì'),'hint');
     const side = state.winner ?? state.turn;
     const color = teams[side] || { b:'#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
-    app.innerHTML = `<section class="match ${game}">
+    app.innerHTML = `<section class="match ${game}" data-turn="${side}">
       <header>${control('leave','home','返回选棋')}
         <h1>${label(entry.name,entry.pinyin)}</h1>${volume()}</header>
       <div class="turn" role="status">${avatar(game)}
@@ -344,11 +418,13 @@
         </div>
       </div>
     </section>`;
-    if (busy) {
-      app.querySelector('.hint')?.setAttribute('disabled','');
-      timer = setTimeout(computer, game === 'flight' ? 580 : 470);
-    } else if (finished) {
+    if (finished) {
       timer = setTimeout(showResult, 650);
+    } else if (game === 'flight') {
+      scheduleFlight(busy);
+    } else if (busy) {
+      app.querySelector('.hint')?.setAttribute('disabled','');
+      timer = setTimeout(computer, 470);
     }
   }
 
@@ -362,30 +438,209 @@
 
   function move(...args) {
     if (!Games[game].play(state,...args)) return false;
-    chime(game === 'flight' ? [523,784] : [state.turn === Games.human[game] ? 392 : 523]);
+    chime([state.turn === Games.human[game] ? 392 : 523]);
     message = '';
     selected = hint = null;
     play();
     return true;
   }
 
-  function roll() {
-    if (Games.flight.roll(state)) {
-      chime([330,392,440],.045);
-      play();
+  const lowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function scheduleFlight(busy) {
+    if (!state.dice) {
+      if (busy) roll();
+      return;
+    }
+    const options = Games.flight.options(state);
+    if (!options.length) {
+      timer = setTimeout(() => {
+        Games.flight.pass(state);
+        play();
+      }, busy ? 320 : 670);
+    } else if (busy) {
+      timer = setTimeout(() => movePlane(Games.flight.pick(state, level)), 210);
+    } else if (options.length === 1) {
+      timer = setTimeout(() => movePlane(options[0]), 320);
     }
   }
 
-  function pass() {
-    if (Games.flight.pass(state)) play();
+  function setFlightActivity(text, controls) {
+    clearTimeout(timer);
+    const board = app.querySelector('.board');
+    board.setAttribute('aria-busy', 'true');
+    for (const button of board.querySelectorAll('.allowed')) {
+      button.disabled = true;
+      button.classList.remove('allowed');
+      button.querySelector('strong')?.remove();
+    }
+    app.querySelector('.flight-message').innerHTML = text;
+    app.querySelector('.actions').innerHTML = `<span class="flight-info">${controls}</span>`;
+    return board;
+  }
+
+  function roll() {
+    if (!Games.flight.roll(state)) return;
+    const busy = mode === 'solo' && state.turn !== Games.human.flight;
+    const duration = busy ? 350 : 790;
+    const stage = `<span class="roll-stage" style="--roll-time:${duration}ms">${cube(state.dice)}</span>`;
+    const board = setFlightActivity(busy ? flightStatus(true) : label('掷骰子啦','zhì tóu zi la'),
+      busy ? stage : label('转呀转…','zhuàn ya zhuàn'));
+    if (!busy) {
+      board.insertAdjacentHTML('beforeend', stage);
+      chime([392, 494, 587, 494, 659], .11);
+    }
+    timer = setTimeout(() => {
+      if (!busy) chime(state.dice === 6 ? [784, 988, 1175] : [784]);
+      play();
+    }, lowMotion.matches ? 160 : duration + (busy ? 60 : 210));
+  }
+
+  function flyingToken(board, side) {
+    const token = document.createElement('span');
+    token.className = 'plane flying';
+    token.style.setProperty('--team', teams[side]);
+    token.innerHTML = Art.planeToken(side);
+    board.append(token);
+    return token;
+  }
+
+  function animatePlane(token, side, id, from, steps, busy) {
+    // 路径用棋盘百分比表示，转动屏幕时仍然对准格子。
+    const frames = [];
+    let elapsed = 0;
+    function point(x, y, scale, time, bank = 0) {
+      const transform = `scale(${scale}) rotate(${bank}deg)`;
+      frames.push({ left: `${x}%`, top: `${y}%`, transform, offset: time });
+    }
+    let [x, y] = planePoint(side, id, from);
+    // 以腾空时的最大尺寸渲染，落地时缩到格子大小，避免起飞放大时发糊。
+    const onTrack = .43;
+    point(x, y, from === -2 ? .70 : onTrack, 0);
+    for (const distance of steps) {
+      const [nextX, nextY] = planePoint(side, id, distance);
+      const leap = from === -2 || distance - from > 1;
+      const duration = leap ? (busy ? 240 : 470) : (busy ? 78 : 145);
+      point((x + nextX) / 2, (y + nextY) / 2 - (leap ? 7 : 1.3),
+        leap ? 1 : .66, elapsed + duration / 2, Math.sign(nextX - x) * (leap ? 12 : 5));
+      elapsed += duration;
+      point(nextX, nextY, onTrack, elapsed);
+      x = nextX;
+      y = nextY;
+      from = distance;
+    }
+    for (const frame of frames) frame.offset /= elapsed;
+    token.animate(frames, { duration: elapsed, fill: 'both' });
+    return elapsed;
+  }
+
+  function announceHit(targets) {
+    const [name, reading] = sides[targets[0].side];
+    app.querySelector('.flight-message').innerHTML = label('撞机啦！','zhuàng jī la');
+    const sameTeam = targets.every(hit => hit.side === targets[0].side);
+    app.querySelector('.flight-info ruby').outerHTML = sameTeam
+      ? label(`${name}回机场`, `${reading} huí jī chǎng`)
+      : label('对手回机场','duì shǒu huí jī chǎng');
+    chime([659, 523, 392], .08);
+  }
+
+  function returnToAirport(board, turn, targets, busy) {
+    const [x, y] = planePoint(turn, 0, targets[0].at);
+    const duration = busy ? 470 : 650;
+    const sparks = Art.sparkle(-13, -9, .65) + Art.star(8, -14, .48) + Art.sparkle(13, 8, .58);
+    const burst = document.createElement('span');
+    burst.className = 'flight-burst';
+    burst.style.left = `${x}%`;
+    burst.style.top = `${y}%`;
+    burst.innerHTML = svg(sparks, '-25 -25 50 50');
+    board.append(burst);
+    const first = planePoint(targets[0].side, 0, -2);
+    const last = planePoint(targets[0].side, 3, -2);
+    const [homeX, homeY] = first.map((value, i) => (value + last[i]) / 2);
+    const inGroup = targets.length > 1;
+    targets.forEach(({ side, id }) => {
+      // 同格的飞机共用一枚棋子，撞开后分别飞回自己的停机位。
+      board.querySelector(`[data-plane="${side}-${id}"]`)?.remove();
+      const token = flyingToken(board, side);
+      token.classList.add('returning');
+      const [endX, endY] = planePoint(side, id, -2);
+      // 到达弧顶时按停机位排开，靠近边缘时给机翼留出空间。
+      const midX = inGroup ? Math.max(14, Math.min(86, (x + homeX) / 2)) + endX - homeX : (x + endX) / 2;
+      const midY = inGroup ? Math.max(14, (y + homeY) / 2 - 10) + endY - homeY : Math.max(8, (y + endY) / 2 - 10);
+      const frames = Array.from({ length: 9 }, (_, frame) => {
+        const t = frame / 8;
+        const lift = 4 * t * (1 - t);
+        const arc = (a, mid, b) => a + (b - a) * t + (mid - (a + b) / 2) * lift;
+        const scale = arc(.43, inGroup ? .7 : .9, .7);
+        const tilt = (endX > x ? 22 : -22) * lift;
+        return { left:`${arc(x, midX, endX)}%`, top:`${arc(y, midY, endY)}%`,
+          transform:`scale(${scale}) rotate(${tilt}deg)` };
+      });
+      token.animate(frames, { duration, easing:'ease-in-out', fill:'both' });
+    });
+    return duration;
+  }
+
+  function movePlane(id) {
+    const { turn, dice, planes } = state;
+    const from = planes[turn][id];
+    const busy = mode === 'solo' && turn !== Games.human.flight;
+    const representative = from === -2 ? id : planes[turn].indexOf(from);
+    if (!Games.flight.play(state, id)) return;
+    const { steps, next, hits } = state.last;
+    let text = label(`前进 ${dice} 格`, `qián jìn ${dice} gé`);
+    if (from === -2) text = label('起飞啦！','qǐ fēi la');
+    else if (next === 57) text = label('到家啦！','dào jiā la');
+    else if (steps.length > dice) {
+      text = next === 33 ? label('飞捷径！','fēi jié jìng') : label('跳四格！','tiào sì gé');
+    } else if (from + dice > 57) text = label('往回飞','wǎng huí fēi');
+
+    const result = `<span class="roll-value" aria-label="${dice} 点">${dieFace(dice)}</span>`;
+    const controls = result + label('飞行中','fēi xíng zhōng');
+    const board = setFlightActivity(text, controls);
+    const origin = board.querySelector(`[data-plane="${turn}-${representative}"]`);
+    const remaining = planes[turn].filter((pos, other) => other !== id && pos === from).length;
+    if (from === -2 || !remaining) origin.remove();
+    else origin.innerHTML = Art.planeToken(turn, null, remaining);
+    if (!busy) chime([523, 659, 784], .1);
+    function finish() {
+      if (next === 57) chime([784, 988, 1175]);
+      play();
+    }
+    if (lowMotion.matches || !board.animate) {
+      if (!hits.length) return finish();
+      board.parentElement.outerHTML = flightBoard(true);
+      announceHit(hits);
+      timer = setTimeout(finish, 480);
+      return;
+    }
+
+    // 撞机时在落点停一下，等对手回到机场再继续跳。整段走棋只用一个可取消的计时器。
+    const token = flyingToken(board, turn);
+    function advance(start) {
+      let end = start;
+      let targets;
+      do {
+        const at = steps[end++];
+        targets = hits.filter(hit => hit.at === at);
+      } while (!targets.length && end < steps.length);
+      if (start > 0) {
+        app.querySelector('.flight-message').innerHTML = text;
+        app.querySelector('.flight-info').innerHTML = controls;
+      }
+      const duration = animatePlane(token, turn, id, steps[start - 1] ?? from, steps.slice(start, end), busy);
+      timer = setTimeout(() => {
+        if (!targets.length) return finish();
+        announceHit(targets);
+        const pause = returnToAirport(board, turn, targets, busy);
+        timer = setTimeout(() => end < steps.length ? advance(end) : finish(), pause);
+      }, duration);
+    }
+    advance(0);
   }
 
   function computer() {
     if (dialog.open || !state || state.winner !== null) return;
-    if (game === 'flight') {
-      if (!state.dice) return roll();
-      if (!Games.flight.choices(state).length) return pass();
-    }
     const next = Games[game].pick(state, level);
     if (game === 'xiangqi') move(...next);
     else move(next);
@@ -519,10 +774,9 @@
     if (!state || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
     if (data.action === 'hint') return showHint();
     if (data.action === 'roll') return roll();
-    if (data.action === 'pass') return pass();
     if (data.at != null) return tapCell(Number(data.at));
-    if (data.plane) return move(Number(data.plane.split('-')[1]));
-    if (data.pick != null) return move(Number(data.pick));
+    if (data.plane) return movePlane(Number(data.plane.split('-')[1]));
+    if (data.pick != null) return movePlane(Number(data.pick));
   });
 
   document.querySelector('#landscape').innerHTML = Art.landscape();

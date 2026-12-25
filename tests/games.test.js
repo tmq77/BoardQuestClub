@@ -5,7 +5,7 @@ const { figures, planeToken, badgePosition } = require('../art.js');
 
 test('只有人机对局中电脑赢了才播放拥抱动画，红队编号 0 也是赢家', () => {
   for (const [game, player, opponent] of [
-    ['gomoku', 'b', 'w'], ['xiangqi', 'r', 'b'], ['flight', 2, 0],
+    ['gomoku', 'b', 'w'], ['xiangqi', 'r', 'b'], ['flight', 2, 0], ['jungle', 'r', 'b'],
   ]) {
     assert.equal(resultFor(game, 'solo', null), null);
     assert.equal(resultFor(game, 'solo', opponent), 'hug');
@@ -59,6 +59,23 @@ test('象棋不允许蹩马腿、将帅照面，提示不会改动棋局', () =>
   const hint = xiangqi.pick(state, 'hard');
   assert.deepEqual(state, before);
   assert.ok(xiangqi.play(state, ...hint));
+});
+
+test('象棋只在实际吃子时记录被吃的棋子，红黑双方连吃和普通走子分开记录', () => {
+  const state = xiangqi.start();
+  assert.ok(xiangqi.play(state, 64, 1)); // 红炮隔砲吃馬
+  assert.equal(state.captured, 'bn');
+  assert.equal(state.board[1], 'rc');
+
+  assert.equal(xiangqi.play(state, 7, 1), false);
+  assert.equal(state.log.length, 1);
+  assert.ok(xiangqi.play(state, 0, 1)); // 黑車吃回红炮
+  assert.equal(state.captured, 'rc');
+  assert.equal(state.board[1], 'br');
+
+  assert.ok(xiangqi.play(state, 54, 45));
+  assert.equal(state.captured, null);
+  assert.equal(state.quiet, 1);
 });
 
 test('象棋无合法应手判负，结局不可再动', () => {

@@ -37,6 +37,21 @@
         ['四架飞机都到终点就赢啦！', 'sì jià fēi jī dōu dào zhōng diǎn jiù yíng la'],
       ],
     },
+    jungle: {
+      name: '斗兽棋', pinyin: 'dòu shòu qí', friend: '小虎豆豆', reading: 'xiǎo hǔ dòu dou',
+      rules: [
+        ['红方先走，点动物，再点亮起的格子。', 'hóng fāng xiān zǒu, diǎn dòng wù, zài diǎn liàng qǐ de gé zi'],
+        ['上下左右走一格，不能斜走。', 'shàng xià zuǒ yòu zǒu yì gé, bù néng xié zǒu'],
+        ['数字大的能吃小的，同级也能吃。', 'shù zì dà de néng chī xiǎo de, tóng jí yě néng chī'],
+        ['老鼠能吃大象，大象不能吃老鼠。', 'lǎo shǔ néng chī dà xiàng, dà xiàng bù néng chī lǎo shǔ'],
+        ['只有老鼠会游泳，水里水外不能互吃。', 'zhǐ yǒu lǎo shǔ huì yóu yǒng, shuǐ lǐ shuǐ wài bù néng hù chī'],
+        ['狮虎能直线跳河，路上有鼠就跳不过。', 'shī hǔ néng zhí xiàn tiào hé, lù shang yǒu shǔ jiù tiào bú guò'],
+        ['踩上对方的网，谁都能吃你，离开就恢复。', 'cǎi shàng duì fāng de wǎng, shéi dōu néng chī nǐ, lí kāi jiù huī fù'],
+        ['进对方兽穴就赢，不能进自己的。', 'jìn duì fāng shòu xué jiù yíng, bù néng jìn zì jǐ de'],
+        ['对方没有棋子能走，你也赢！', 'duì fāng méi yǒu qí zǐ néng zǒu, nǐ yě yíng'],
+        ['局面重复三次或六十回合没吃子，和棋。', 'jú miàn chóng fù sān cì huò liù shí huí hé méi chī zǐ, hé qí'],
+      ],
+    },
   };
   const levels = {
     easy: ['新手', 'xīn shǒu'], normal: ['进阶', 'jìn jiē'], hard: ['挑战', 'tiǎo zhàn'],
@@ -45,6 +60,7 @@
     r: ['红方', 'hóng fāng'], b: ['黑方', 'hēi fāng'], w: ['白方', 'bái fāng'],
     0: ['红队', 'hóng duì'], 1: ['黄队', 'huáng duì'], 2: ['蓝队', 'lán duì'], 3: ['绿队', 'lǜ duì'],
   };
+  const sideName = side => game === 'jungle' && side === 'b' ? ['蓝方', 'lán fāng'] : sides[side];
   const teams = ['#ed5658', '#eda31c', '#2784ed', '#19ae80'];
   let game, state, mode, level;
   let selected, hint, timer, message;
@@ -52,21 +68,43 @@
   let audio;
   try { soundOn = localStorage.getItem('clubSound') !== 'off'; } catch {}
 
+  function tone(start, frequency, { end = frequency, volume = .075, duration = .32 } = {}) {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.frequency.setValueAtTime(frequency, start);
+    if (end !== frequency) oscillator.frequency.exponentialRampToValueAtTime(end, start + duration * .5);
+    gain.gain.setValueAtTime(.001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + Math.min(.012, duration * .04));
+    gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + .02);
+  }
+
   function chime(notes, gap = .09) {
     if (!soundOn || !audio) return;
-    notes.forEach((note, i) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const start = audio.currentTime + i * gap;
-      oscillator.frequency.value = note;
-      oscillator.type = 'sine';
-      gain.gain.setValueAtTime(.001, start);
-      gain.gain.exponentialRampToValueAtTime(.075, start + .012);
-      gain.gain.exponentialRampToValueAtTime(.001, start + .32);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start(start);
-      oscillator.stop(start + .34);
-    });
+    notes.forEach((note, i) => tone(audio.currentTime + i * gap, note));
+  }
+
+  function captureSound() {
+    if (!soundOn || !audio) return;
+    const hit = audio.currentTime;
+    if (game === 'jungle') {
+      if (Games.jungle.water(state.last[1])) {
+        tone(hit, 390, { end:760, duration:.12, volume:.11 });
+        tone(hit + .07, 610, { end:1320, duration:.15, volume:.075 });
+      } else {
+        tone(hit, 480, { end:175, duration:.12, volume:.11 });
+        tone(hit + .055, 380, { end:710, duration:.14, volume:.075 });
+      }
+      tone(hit + .12, 1270, { end:1360, duration:.22, volume:.044 });
+      return;
+    }
+    // 两下短促的木棋碰撞，接一声轻轻的星星音。
+    tone(hit, 620, { end:230, duration:.10, volume:.13 });
+    tone(hit, 1450, { end:830, duration:.044, volume:.052 });
+    tone(hit + .05, 390, { end:250, duration:.088, volume:.077 });
+    tone(hit + .08, 1120, { end:1180, duration:.28, volume:.05 });
   }
 
   function control(action, symbol, name) {
@@ -149,6 +187,7 @@
     openDialog(`<div class="sheet">
       ${control('dismiss','close','关闭')}
       <h2 id="dialog-title">${label('怎么玩','zěn me wán')}</h2>
+      ${game === 'jungle' ? animalGuide() : ''}
       <ul>${games[game].rules.map(rule => `<li>${label(...rule)}</li>`).join('')}</ul>
       ${action('dismiss', label('知道啦','zhī dào la'),'primary')}
     </div>`);
@@ -188,8 +227,109 @@
       `0 0 ${w} ${h}`, 'grid-lines');
   }
 
+  function chessPiece(piece) {
+    return `<span class="piece ${piece[0]}">${label(...figures[piece])}</span>`;
+  }
+
+  function animalPiece(piece, trapped = false) {
+    const [side, rank] = piece;
+    return `<span class="animal ${side} ${trapped ? 'trapped' : ''}" aria-hidden="true">
+      ${Art.animal(rank)}<b>${trapped ? 0 : rank}</b></span>`;
+  }
+
+  function animalGuide() {
+    return `<div class="animal-guide">${Art.animals.slice(1).map(([name, sound], i) =>
+      `<span>${Art.animal(i+1)}<b>${i+1}</b>${label(name,sound)}</span>`).join('')}</div>`;
+  }
+
+  function isLeap(from, to) {
+    return [3, 28].includes(Math.abs(to - from));
+  }
+
+  function jungleBoard(busy) {
+    const { trap, den, water, moves } = Games.jungle;
+    const targets = selected === null ? [] : moves(state, selected).map(pair => pair[1]);
+    const cells = state.board.map((piece, at) => {
+      const home = at === den.r ? 'r' : at === den.b ? 'b' : null;
+      const owner = home || trap[at];
+      const trapped = piece && trap[at] && trap[at] !== piece[0];
+      const classes = ['point', water(at) ? 'water' : 'grass'];
+      let name = water(at) ? '河水' : '草地';
+      let token = '';
+      if (owner) {
+        name = sideName(owner)[0] + (home ? '兽穴' : '陷阱');
+        token = `<span class="terrain ${home ? 'den' : 'net'} ${owner}"></span>`;
+      }
+      if (piece) {
+        name += ` ${sideName(piece[0])[0]}${Art.animals[piece[1]][0]} ${trapped ? '陷阱中 0' : piece[1]}级`;
+        token += animalPiece(piece, trapped);
+      }
+      if (at === state.last?.[0]) classes.push('previous');
+      if (at === state.last?.[1]) classes.push('latest');
+      if (at === selected) classes.push('selected');
+      if (targets.includes(at)) {
+        const leap = isLeap(selected, at);
+        classes.push('target');
+        if (leap) {
+          classes.push('across');
+          const horizontal = Math.abs(selected - at) === 3;
+          const angle = (horizontal ? 0 : 90) + (selected < at ? 180 : 0);
+          token += `<span class="jump-path" style="width:${horizontal ? 300 : 400}%;rotate:${angle}deg"></span>`;
+        }
+        if (piece) classes.push('edible');
+        name += (leap ? ' 可跳河' : '') + (piece ? ' 可吃' : ' 可走');
+      }
+      if (at === hint) classes.push('suggestion');
+      return `<button class="${classes.join(' ')}" data-at="${at}" aria-label="${Math.floor(at/7)+1} 行 ${at%7+1} 列 ${name}">${token}</button>`;
+    }).join('');
+    return `<div class="frame"><div class="board jungle" role="group" aria-label="斗兽棋棋盘" aria-busy="${busy}">
+      ${Art.pond('west')}${Art.pond('east')}${cells}</div></div>`;
+  }
+
+  function jungleTip(at) {
+    const [side, rank] = state.board[at];
+    const name = label(...Art.animals[rank]);
+    if (Games.jungle.trap[at] && Games.jungle.trap[at] !== side) return name + label('快出网','kuài chū wǎng');
+    if (rank === '1') return name + label('会游泳','huì yóu yǒng');
+    if (rank === '6' || rank === '7') return name + label('会跳河','huì tiào hé');
+    if (rank === '8') return name + label('怕老鼠','pà lǎo shǔ');
+    return name + label(` ${rank} 级`, `${rank} jí`);
+  }
+
+  function animateMove(captured) {
+    if (lowMotion.matches) {
+      if (captured) captureSound();
+      return;
+    }
+    const [from, to] = state.last;
+    const source = app.querySelector(`[data-at="${from}"]`);
+    const target = app.querySelector(`[data-at="${to}"]`);
+    target.style.setProperty('--from-x', `${source.offsetLeft - target.offsetLeft}px`);
+    target.style.setProperty('--from-y', `${source.offsetTop - target.offsetTop}px`);
+    if (game === 'jungle') {
+      target.classList.add(isLeap(from, to) ? 'leaping' : 'stepping');
+      if (!captured) return;
+    }
+    const cols = game === 'jungle' ? 7 : 9;
+    target.style.setProperty('--pop-x', to % cols < Math.floor(cols/2) ? '70%' : '-70%');
+    target.style.setProperty('--pop-y', to < cols ? '75%' : '-85%');
+    target.classList.add('taking');
+
+    const burst = document.createElement('span');
+    burst.className = 'capture-fx';
+    burst.setAttribute('aria-hidden', 'true');
+    const jungle = game === 'jungle';
+    const token = jungle ? animalPiece(captured, Games.jungle.trap[to] === state.board[to][0]) : chessPiece(captured);
+    const sparks = Art.captureSparks(jungle, jungle && Games.jungle.water(to));
+    burst.innerHTML = token + svg(sparks, '-50 -50 100 100', 'capture-stars');
+    burst.firstElementChild.addEventListener('animationstart', captureSound, { once:true });
+    burst.querySelector('.capture-stars').addEventListener('animationend', () => burst.remove(), { once:true });
+    target.append(burst);
+  }
+
   function board(busy) {
     if (game === 'flight') return flightBoard(busy);
+    if (game === 'jungle') return jungleBoard(busy);
     const chess = game === 'xiangqi';
     const cols = chess ? 9 : 15;
     const targets = chess && selected !== null && level === 'easy' ?
@@ -209,7 +349,7 @@
         name = sides[piece[0]][0];
         if (chess) {
           name += figures[piece][0];
-          token = `<span class="piece ${piece[0]}">${label(...figures[piece])}</span>`;
+          token = chessPiece(piece);
         } else {
           const face = latest || winning ? Art.stoneFace(winning) : '';
           token = `<span class="stone ${piece}">${face}</span>`;
@@ -381,18 +521,19 @@
 
   function status(busy) {
     if (state.winner === 'draw') return label('和棋啦！','hé qí la');
-    if (state.winner !== null) return label(...sides[state.winner]) + label('赢啦！','yíng la');
-    const text = label(...sides[state.turn]);
+    if (state.winner !== null) return label(...sideName(state.winner)) + label('赢啦！','yíng la');
+    const text = label(...sideName(state.turn));
     if (game === 'flight') return text + `<span class="flight-message">${flightStatus(busy)}</span>`;
     if (busy) return text + label('思考中','sī kǎo zhōng');
     if (message) return text + message;
+    if (game === 'jungle' && selected !== null) return text + jungleTip(selected);
     if (game === 'xiangqi' && Games.xiangqi.inCheck(state.board,state.turn)) {
       return text + label('被将军啦！','bèi jiāng jūn la');
     }
     return text + label('轮到你啦','lún dào nǐ la');
   }
 
-  function play() {
+  function play(moved = false) {
     clearTimeout(timer);
     const finished = state.winner !== null;
     const busy = !finished && mode === 'solo' && state.turn !== Games.human[game];
@@ -402,11 +543,12 @@
     else if (game === 'flight') controls = flightActions(busy);
     else controls = level === 'hard' ? '' : action('hint',icon('hint') + label('看提示','kàn tí shì'),'hint');
     const side = state.winner ?? state.turn;
-    const color = teams[side] || { b:'#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
+    const color = teams[side] || { b:game === 'jungle' ? '#2784ed' : '#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
+    const portrait = game === 'jungle' && selected !== null ? Art.animal(state.board[selected][1], 'avatar') : avatar(game);
     app.innerHTML = `<section class="match ${game}" data-turn="${side}">
       <header>${control('leave','home','返回选棋')}
         <h1>${label(entry.name,entry.pinyin)}</h1>${volume()}</header>
-      <div class="turn" role="status">${avatar(game)}
+      <div class="turn" role="status">${portrait}
         <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
       </div>
       ${board(busy)}
@@ -418,13 +560,17 @@
         </div>
       </div>
     </section>`;
+    const captured = moved && state.captured;
+    const leap = moved && game === 'jungle' && isLeap(...state.last);
+    if (captured || moved && game === 'jungle') animateMove(captured);
+    const pause = leap && !lowMotion.matches ? 850 : 650;
     if (finished) {
-      timer = setTimeout(showResult, 650);
+      timer = setTimeout(showResult, pause);
     } else if (game === 'flight') {
       scheduleFlight(busy);
     } else if (busy) {
       app.querySelector('.hint')?.setAttribute('disabled','');
-      timer = setTimeout(computer, 470);
+      timer = setTimeout(computer, (captured || leap) && !lowMotion.matches ? pause : 470);
     }
   }
 
@@ -438,10 +584,14 @@
 
   function move(...args) {
     if (!Games[game].play(state,...args)) return false;
-    chime([state.turn === Games.human[game] ? 392 : 523]);
+    if (game === 'jungle' && isLeap(...state.last)) {
+      if (soundOn && audio && (!state.captured || !lowMotion.matches)) {
+        tone(audio.currentTime, 310, { end:820, volume:.054, duration:.25 });
+      }
+    } else if (!state.captured) chime([state.turn === Games.human[game] ? 392 : 523]);
     message = '';
     selected = hint = null;
-    play();
+    play(true);
     return true;
   }
 
@@ -642,7 +792,7 @@
   function computer() {
     if (dialog.open || !state || state.winner !== null) return;
     const next = Games[game].pick(state, level);
-    if (game === 'xiangqi') move(...next);
+    if (game === 'xiangqi' || game === 'jungle') move(...next);
     else move(next);
   }
 
@@ -650,7 +800,7 @@
     if (level === 'hard' || game === 'flight') return;
     if (game === 'gomoku') hint = Games.gomoku.pick(state, 'hard');
     else {
-      const next = Games.xiangqi.pick(state, 'hard', selected) || Games.xiangqi.pick(state,'hard');
+      const next = Games[game].pick(state, 'hard', selected) || Games[game].pick(state,'hard');
       if (next) [selected, hint] = next;
     }
     message = label('试试这里','shì shi zhè lǐ');
@@ -659,7 +809,7 @@
 
   function tapCell(at) {
     if (game === 'gomoku') return move(at);
-    if (game !== 'xiangqi') return;
+    if (game !== 'xiangqi' && game !== 'jungle') return;
     if (state.board[at]?.[0] === state.turn) {
       selected = selected === at ? null : at;
       message = '';
@@ -689,7 +839,7 @@
     const { friend, reading } = games[game];
     let title, caption;
     if (mood === 'win') {
-      title = mode === 'local' ? label(...sides[state.winner]) + label('赢啦！','yíng la') : label('你赢啦！','nǐ yíng la');
+      title = mode === 'local' ? label(...sideName(state.winner)) + label('赢啦！','yíng la') : label('你赢啦！','nǐ yíng la');
       caption = label('送你一座小奖杯！','sòng nǐ yí zuò xiǎo jiǎng bēi');
       chime([523,659,784,1047,1319,1568],.115);
     } else if (mood === 'hug') {

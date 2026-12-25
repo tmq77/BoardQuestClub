@@ -55,12 +55,13 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .letter-fill text { fill:url(#mint); stroke:url(#mint) }
 .letter-fill text:nth-child(-n+2) { fill:url(#mango); stroke:url(#mango) }
 .tiles {
-  display:grid; grid-template-columns:repeat(3,1fr); width:min(91%,146vh,1110px);
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:min(93%,181vh,1340px);
   gap:clamp(14px,2.5vw,36px); align-items:center;
 }
 .gomoku { --accent:#19c593; --dark:#0b9d79; --top:#6cdebc; --bottom:#e0f9ac }
 .xiangqi { --accent:#ff9141; --dark:#dc6028; --top:#ffb772; --bottom:#fff1ad }
 .flight { --accent:#619eff; --dark:#3979d7; --top:#75c0ff; --bottom:#d3f3ff }
+.jungle { --accent:#90cb28; --dark:#57a02c }
 .tile {
   --rim:clamp(6px,.7vw,10px); --radius:clamp(26px,3vw,43px);
   display:flex; flex-direction:column; padding:var(--rim); background:var(--paper);
@@ -77,7 +78,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .tile-art { width:100%; height:96%; position:absolute; bottom:0; transform-origin:50% 96% }
 .caption {
   display:flex; width:100%; flex:1; align-items:center; justify-content:space-between;
-  padding:6% 6% 7%; font-size:clamp(22px,min(3.2vw,5vh),39px); font-weight:1000;
+  padding:6% 6% 7%; font-size:clamp(16px,min(2.64vw,4.8vh),37px); font-weight:1000;
 }
 .caption ruby { letter-spacing:.04em }
 .caption rt { color:#936546; letter-spacing:.025em; font-weight:800 }
@@ -94,12 +95,12 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   .action:not(:disabled):hover,.round:hover { filter:brightness(1.04); transform:translateY(-2px) }
 }
 
-@media (max-width:700px) and (orientation:portrait), (max-aspect-ratio:4/5) {
-  .camp { gap:clamp(16px,3vh,34px); padding-top:max(6vh,var(--safe-top)); padding-bottom:max(9vh,var(--safe-bottom)) }
+@media (orientation:portrait) {
+  .camp { gap:clamp(16px,3vh,34px); padding-top:max(4vh,var(--safe-top)); padding-bottom:max(6vh,var(--safe-bottom)) }
   .camp h1 { width:min(79vw,46vh,510px) }
   .tiles { grid-template-columns:1fr; gap:clamp(16px,2.55vh,29px); width:min(90%,54vh,610px) }
   .tile {
-    flex-direction:row; height:clamp(111px,min(42vw,19.6vh),225px);
+    flex-direction:row; height:clamp(84px,min(40vw,15.3vh),184px);
     --rim:clamp(6px,1.5vw,9px); --radius:clamp(24px,6.5vw,40px);
     box-shadow:0 0 0 2px #79432047,0 5px 0 #ecca88,0 7px 0 #9f703f70,0 12px 16px #38552726;
   }
@@ -119,9 +120,9 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 @media (orientation:landscape) and (max-height:530px) {
   .camp { gap:3vh; padding:8px 0 7vh }
   .camp h1 { width:min(40vw,76vh) }
-  .tiles { width:min(86%,154vh) }
+  .tiles { width:min(93%,178vh); gap:2vw }
   .tile { --radius:20px; --rim:5px }
-  .caption { font-size:min(3.3vw,5.8vh); padding:4% }
+  .caption { font-size:min(2.6vw,4.4vh); padding:4% }
 }
 
 /* Match layout */
@@ -133,7 +134,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   grid-template-columns:minmax(0,1fr); place-items:center; align-content:center;
   gap:clamp(12px,2svh,24px);
 }
-.match.xiangqi { --size:min(95vw,54vh,570px) }
+.match.xiangqi { --size:min(95vw,54vh,570px); overflow:clip }
 @supports(height:100svh) {
   .match { --size:min(95vw,60svh,620px) }
   .match.xiangqi { --size:min(95vw,54svh,570px) }
@@ -206,7 +207,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   background:radial-gradient(ellipse at 34% 24%,#fff 20%,#fffefa 38%,#f6f0e7 61%,#c9bac1 90%);
 }
 .stone svg { position:absolute; width:100%; top:16% }
-.latest .stone,.latest .piece { animation:drop-in .25s ease-out }
+.latest .stone,.latest > .piece { animation:drop-in .25s ease-out }
 .latest:not(.winning) .stone { outline:2px solid #fa6935 }
 .piece {
   --rim:#252742; --shine:#797fa5;
@@ -222,7 +223,20 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 }
 .piece ruby { position:relative; line-height:1; text-shadow:0 1px white }
 .piece rt { font-size:.43em; line-height:1 }
-.latest .piece { outline:2px solid #ec8031 }
+.latest > .piece { outline:2px solid #ec8031 }
+.point.taking { z-index:2; --impact:.16s }
+.taking > .piece { animation:take-piece .4s ease-in-out both }
+.capture-fx {
+  position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+}
+.capture-fx > :first-child { animation:pop-piece .31s ease-out var(--impact) both }
+.capture-fx:before {
+  content:""; position:absolute; width:96%; aspect-ratio:1; border-radius:50%;
+  border:3px solid #fffbd6; box-shadow:0 0 6px 2px #ffb51e,inset 0 0 5px #ffcf36;
+  animation:capture-ring .28s ease-out var(--impact) both;
+}
+.capture-stars { position:absolute; width:210%; animation:capture-stars .42s ease-out var(--impact) both }
+.capture-stars .sparkle { animation:none }
 .point.selected .piece { outline:3px solid #08877e; transform:translateY(-2px) }
 .point.selected .piece:before { background:#fff9b8 }
 .target:after,.suggestion:after {
@@ -444,6 +458,188 @@ body:has(.match.flight) .sky { opacity:.65 }
   .match .round { width:44px }
 }
 
+/* 斗兽棋：棋盘俯视，动物、圆台和投影分别绘制。 */
+.animal-art {
+  display:block; aspect-ratio:1; background:url("assets/animals.webp") no-repeat;
+  background-size:400% 200%; pointer-events:none;
+}
+.jungle .scene { background:#a0df70 url("assets/clearing.webp") center/cover }
+.jungle-family .animal-art {
+  position:absolute; width:46%; left:1%; bottom:3%; filter:drop-shadow(0 4px 2px #59330945);
+}
+.jungle-family .animal-art:nth-child(2) { width:66%; bottom:10%; left:17% }
+.jungle-family .animal-art:last-child { width:43%; left:auto; right:0 }
+.jungle-family .animal-art:first-child { z-index:1 }
+body:has(.match.jungle) #landscape { background:#c7ea9f url("assets/clearing.webp") center/cover }
+body:has(.match.jungle) #landscape svg { display:none }
+.match.jungle {
+  --size:min(95vw,calc(68svh - 118px),680px); --cell:calc(var(--size)*.136);
+  overflow:clip; gap:clamp(10px,1.65svh,20px);
+}
+.match.jungle h1 {
+  color:#5a3a21; font-weight:1000; letter-spacing:.06em;
+  text-shadow:0 2px white,0 3px 8px #fff; paint-order:stroke; -webkit-text-stroke:5px #fffbe3;
+}
+.match.jungle .avatar { filter:drop-shadow(0 4px 2px #51300338) }
+.match.jungle .bubble { box-shadow:0 3px 0 #c48a4b,0 7px 10px #67451524 }
+.match.jungle .hint { background:linear-gradient(#fff89b,#ffd347); border-color:#df992d; --ledge:#b07032 }
+.match.jungle .frame {
+  border:2px solid #894720; padding:calc(var(--size)*.02);
+  background:linear-gradient(138deg,#ffdf83,#f5a142 32%,#d48130 68%,#ffce67);
+  box-shadow:inset 0 3px #fff29a,inset 0 -3px #a35b2a80,0 5px #a75d2b,0 8px #784122,0 14px 20px #33240757;
+}
+.board.jungle {
+  display:grid; aspect-ratio:7/9; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(9,1fr);
+  background:#83ba4d; border-radius:calc(var(--cell)*.14);
+  box-shadow:0 0 0 2px #9e5a25,0 2px 0 2px #fff299,0 -2px 0 2px #c37433;
+}
+.jungle .point { border-radius:13%; pointer-events:auto }
+.jungle .grass {
+  --turf:#cff492;
+  background:linear-gradient(160deg,#fff3,transparent 60%,#6c9d3826),var(--turf);
+  box-shadow:inset 0 2px #faffc784,inset 0 -2px #6993334a,inset 0 0 0 1px #659a343b;
+}
+.jungle .grass:nth-child(even) { --turf:#b8e576 }
+.jungle .grass:nth-child(5n+1):empty:before {
+  content:""; position:absolute; width:10%; height:15%; left:18%; bottom:18%; border-radius:100% 0;
+  background:#77b74177; box-shadow:-.23em -.19em #8fc94688; rotate:18deg; font-size:calc(var(--cell)*.36);
+}
+.pond {
+  position:absolute; width:28.57143%; height:33.33333%; top:33.33333%; border-radius:20% / 14%;
+  background:linear-gradient(158deg,#6af1f8,#3ec7f4 53%,#6de5f6); pointer-events:none;
+  box-shadow:inset 0 0 0 2px #a3f5ff,inset 0 5px 3px 2px #1772a68c,inset 0 0 10px 4px #138acf73,0 2px #ebffaf;
+}
+.pond.west { left:14.28571% }
+.pond.east { right:14.28571%; transform:rotate(180deg) }
+.ripples { animation:ripple 3s ease-in-out infinite alternate }
+.terrain,.animal { position:absolute; pointer-events:none; aspect-ratio:1 }
+.terrain {
+  width:96%; background:url("assets/jungle.webp") no-repeat; background-size:200% 200%;
+  filter:drop-shadow(0 2px 1px #61401f55);
+}
+.terrain.b { background-position-x:100% }
+.terrain.net { background-position-y:100%; width:82% }
+.terrain.den { width:115%; bottom:0 }
+.terrain:has(+ .animal) { width:102%; bottom:-8%; opacity:.64 }
+.animal {
+  width:96%; bottom:6%; --team:#1a81eb; --light:#76e5ff; --foot:#134994;
+}
+.animal.r { --team:#f23c36; --light:#ffa47e; --foot:#a22a1c }
+.animal:before {
+  content:""; position:absolute; width:90%; height:36%; left:5%; bottom:0;
+  border-radius:50%; background:radial-gradient(ellipse at 50% 20%,#5c301994,transparent 58%),linear-gradient(var(--light),var(--team) 88%);
+  box-shadow:inset 0 2px 1px #ffffff8a,0 calc(var(--cell)*.055) var(--foot),0 calc(var(--cell)*.095) calc(var(--cell)*.06) #40310461;
+}
+.animal .animal-art {
+  width:90%; position:absolute; left:5%; bottom:11%;
+  filter:drop-shadow(0 1px 1px #3f260e59);
+}
+.animal b {
+  position:absolute; bottom:-5%; right:0; display:grid; place-items:center; width:38%; aspect-ratio:1;
+  border-radius:50%; font-size:max(11px,calc(var(--cell)*.245)); font-weight:1000; line-height:1;
+  background:linear-gradient(150deg,var(--team),var(--foot)); color:#fff; border:1.5px solid #fffce6;
+  box-shadow:0 1px 2px #503a23a8; text-shadow:0 1px #0004;
+}
+.animal.trapped b { background:#67360f; color:#ffdf76; border-color:#ffcf53 }
+.jungle .point:has(.trapped) { background:repeating-linear-gradient(45deg,#ffb548,#ffb548 5px,#fa9434 5px,#fa9434 10px) }
+.jungle .latest { box-shadow:inset 0 0 0 3px #fff7ac, inset 0 0 10px 5px #ffc43ae0 }
+.jungle .previous:after {
+  content:""; position:absolute; width:19%; height:19%; border-radius:50%; background:#33380f5e;
+  box-shadow:0 0 0 2px #fdffdf79;
+}
+.jungle .selected {
+  z-index:2; background:radial-gradient(#fffed9,#ffdf55);
+  box-shadow:inset 0 0 0 3px white,0 0 0 2px #ed9627,0 4px 8px #543e1061;
+}
+.jungle .selected .animal { translate:0 -8%; scale:1.08 }
+.jungle .target:after {
+  width:36%; background:radial-gradient(circle at 40% 30%,#56e9c5,#009c71 58%);
+  box-shadow:0 0 0 2px white,0 3px 2px 2px #1d56384d;
+}
+.jump-path {
+  position:absolute; left:50%; top:50%; transform-origin:0 50%; pointer-events:none;
+  filter:drop-shadow(0 1px 2px #0456989c);
+}
+.jump-path:before {
+  content:""; position:absolute; left:calc(var(--cell)*.6); right:calc(var(--cell)*.6);
+  border-top:calc(var(--cell)*.065) dotted #fff;
+}
+.jungle .across:after {
+  width:54%; content:"跳"; display:grid; place-items:center; background:#1475cf; color:white;
+  font-size:calc(var(--cell)*.30); font-weight:1000;
+}
+.jungle .edible:after,.jungle .target:has(.den):after,.jungle .suggestion:after {
+  width:89%; border-radius:24%; content:""; background:none;
+  box-shadow:0 0 0 3px #ffb619,0 0 0 5px white,inset 0 0 8px #ffbf00;
+}
+.jungle .suggestion:after { box-shadow:0 0 0 3px #008564,0 0 0 5px white,inset 0 0 12px #fffbb5 }
+.jungle .stepping,.jungle .leaping { z-index:3; --lift:-18%; --travel:.16s }
+.jungle .point.leaping { --lift:-83%; --impact:.36s; --travel:var(--impact) }
+.stepping > .animal,.leaping > .animal {
+  animation:animal-hop var(--travel) linear, lift-animal var(--travel) linear, land .19s var(--travel) ease-out;
+}
+.capture-fx > .animal { animation:animal-exit .4s ease-out var(--impact) both }
+.jungle .capture-fx:before { border-color:#fffdd9; box-shadow:0 0 10px #dfff75,inset 0 0 6px #fff }
+.water .capture-fx:before {
+  height:64%; border-color:#fff; box-shadow:0 0 0 4px #26cbef91,0 0 0 7px #cffdffb3;
+}
+.water > .animal .animal-art { animation:bob 1.4s ease-in-out infinite alternate }
+.water .animal:before { outline:2px solid #d8ffffb5 }
+.leaping:before {
+  content:""; position:absolute; width:72%; height:22%; bottom:4%; border-radius:50%;
+  background:#1f44196b; filter:blur(2px); animation:leap-shadow var(--travel) linear both;
+}
+.animal-guide {
+  display:grid; grid-template-columns:repeat(4,1fr); padding:9px 0; gap:10px 0; border-radius:22px; background:#e5f6c9;
+}
+.animal-guide > span { display:grid; justify-items:center; position:relative; font-size:15px; gap:4px }
+.animal-guide .animal-art { width:min(71%,57px) }
+.animal-guide b {
+  position:absolute; top:0; left:5%; width:1.42em; border-radius:50%; line-height:1.42; background:#82552d; color:#fff; font-size:13px;
+}
+@keyframes ripple { to { transform:translate(7px,-3px); opacity:.4 } }
+@keyframes animal-hop {
+  from { transform:translate(var(--from-x),var(--from-y)) }
+  to { transform:translate(0,0) }
+}
+@keyframes lift-animal {
+  0% { animation-timing-function:ease-out }
+  50% { translate:0 var(--lift); scale:1.13; animation-timing-function:ease-in }
+}
+@keyframes animal-exit {
+  0% { transform:scale(1) }
+  14% { transform:scale(1.06,.84) }
+  55% { transform:translate(var(--pop-x),var(--pop-y)) rotate(-14deg) scale(.8); opacity:1 }
+  100% { transform:translate(var(--pop-x),calc(var(--pop-y) + 30%)) rotate(15deg) scale(.1); opacity:0 }
+}
+@keyframes bob { to { transform:translateY(-4%) } }
+@keyframes leap-shadow {
+  from { transform:translate(var(--from-x),var(--from-y)); opacity:0 }
+  50% { transform:translate(calc(var(--from-x)*.5),calc(var(--from-y)*.5)) scale(.72); opacity:.75 }
+  to { transform:translate(0,0); opacity:0 }
+}
+@keyframes land { 35% { transform:translateY(4%) scale(1.07,.91) } }
+@media (orientation:portrait) {
+  .match.jungle .tools { flex-direction:row; gap:2vw; justify-content:center; margin-top:6px }
+  .match.jungle .utility { gap:2vw }
+  .match.jungle .actions:empty { display:none }
+  .match.jungle .action {
+    min-width:0; min-height:48px; padding:6px clamp(5px,2vw,16px); gap:.28em; font-size:clamp(14px,4vw,20px);
+  }
+  .match.jungle .turn .avatar { width:clamp(48px,7.3svh,86px) }
+  .match.jungle .bubble { padding:8px 12px; font-size:clamp(14px,4vw,21px) }
+}
+@media (orientation:landscape) {
+  .match.jungle { --size:min(54vw,71.5svh,690px); row-gap:0 }
+  .match.jungle .turn .avatar { width:clamp(50px,min(19svh,14vw),174px) }
+}
+@media (orientation:landscape) and (max-height:520px), (orientation:landscape) and (max-width:830px) {
+  .match.jungle .turn .avatar { width:clamp(42px,7vw,68px) }
+  .match.jungle .turn { gap:6px }
+  .match.jungle .bubble { padding:7px; font-size:min(2vw,15px) }
+  .match.jungle .bubble:before { display:none }
+}
+
 /* Set-up, rules and the little end-of-match theatre */
 dialog {
   width:min(92vw,442px); padding:0; border:none; border-radius:34px;
@@ -582,6 +778,27 @@ dialog h2:focus { outline:none }
 @keyframes twinkle { from { opacity:.47 } to { opacity:1 } }
 @keyframes bop { 38% { transform:translateY(-3%) rotate(3deg) } 75% { transform:rotate(-2deg) } }
 @keyframes drop-in { 0% { transform:scale(1.35); opacity:.2 } 68% { transform:scale(.93) } }
+@keyframes take-piece {
+  0% { transform:translate(var(--from-x),var(--from-y)) scale(1.08) }
+  40% { transform:scale(1.07,.88) }
+  65% { transform:scale(.98,1.08) }
+  100% { transform:scale(1) }
+}
+@keyframes pop-piece {
+  0% { transform:scale(1) }
+  55% { transform:translate(var(--pop-x),var(--pop-y)) rotate(22deg) scale(.76); opacity:1 }
+  100% { transform:translate(var(--pop-x),calc(var(--pop-y) + 24%)) rotate(48deg) scale(.14); opacity:0 }
+}
+@keyframes capture-ring {
+  from { transform:scale(.65); opacity:1 }
+  to { transform:scale(1.65); opacity:0 }
+}
+@keyframes capture-stars {
+  0% { transform:scale(.35) rotate(-15deg); opacity:0 }
+  20% { opacity:1 }
+  60% { transform:scale(1) rotate(4deg); opacity:1 }
+  100% { transform:scale(1.13) rotate(13deg); opacity:0 }
+}
 @keyframes pulse { to { transform:scale(1.1) } }
 @keyframes shower {
   0% { opacity:0; transform:translate(0,-24px) rotate(0deg) }
@@ -617,6 +834,7 @@ dialog h2:focus { outline:none }
 @keyframes wave { 40%,60% { transform:translate(24px,-55px) rotate(36deg) } }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important }
+  .capture-fx { display:none }
   .particles i { opacity:.9; top:24% }
   .particles i:nth-child(even) { top:65% }
   .particles i:nth-child(3n) { top:44% }

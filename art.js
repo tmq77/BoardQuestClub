@@ -7,7 +7,7 @@ const Art = (() => {
     br: ['車', 'jū'], bn: ['馬', 'mǎ'], be: ['象', 'xiàng'], ba: ['士', 'shì'],
     bk: ['將', 'jiàng'], bc: ['砲', 'pào'], bp: ['卒', 'zú'],
   };
-  const buddyColors = { gomoku: '#ffb44b', xiangqi: '#45404a', flight: '#fffaf3' };
+  const buddyColors = { gomoku: '#ffb44b', xiangqi: '#45404a', flight: '#fffaf3', jungle: '#ffac38' };
   const facePath = 'M40 120C40 70 73 51 120 51S200 70 200 120Q210 181 120 181T40 120Z';
 
   function svg(body, viewBox = '0 0 240 222', cls = '') {
@@ -25,6 +25,20 @@ const Art = (() => {
       <path fill="${color}" stroke="#b66b24" stroke-width="2.2"
         d="M-4-14Q0-23 4-14L8-7L15-6Q24-5 17 2L12 7L13 14Q14 21 7 18L0 14L-7 18Q-14 21-13 14L-12 7L-17 2Q-24-5-15-6L-8-7Z"/>
       <path d="M-5-6L-1-12" stroke="#fff89d" stroke-width="3"/></g>`;
+  }
+
+  function captureSparks(jungle, water) {
+    const gold = star(-33,-16,.54) + star(30,-23,.46,'#ffac48') + star(14,32,.38);
+    const flash = sparkle(-23,24,.86) + sparkle(-4,-36,.95) + sparkle(35,7,.8);
+    if (!jungle) return gold + flash;
+    const spray = [0, 60, 120, 180, 240, 300].map(angle =>
+      `<g transform="rotate(${angle}) translate(0 -34)">
+        ${water ? `<path d="M0 7Q-9-6 0-7Q9-6 0 7" fill="#5ce5ff" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="6" cy="-8" r="2" fill="#fff"/>` :
+        `<path d="M0 6Q-10-5 6-9Q10 3 0 6" fill="#a6ed4e" stroke="#4f9227" stroke-width="1.3"/>
+          <path d="M0 6L3-3" stroke="#f5ff93" stroke-width="1.5"/>`}
+      </g>`).join('');
+    return `<g transform="rotate(12)">${spray}</g>` + (water ? flash : gold);
   }
 
   function sprout(x, y, scale = 1) {
@@ -61,6 +75,8 @@ const Art = (() => {
     const shapes = {
       gomoku: `<path d="M46 100Q33 23 53 25Q76 30 99 61" fill="#ffb44b"/>
         <path d="M54 77Q49 33 59 42L81 65" stroke="#da7636" stroke-width="3" fill="#ff9293"/>`,
+      jungle: `<circle cx="58" cy="63" r="30" fill="#ffac38"/>
+        <circle cx="58" cy="63" r="18" fill="#fc9876" stroke="#ce632f"/>`,
       xiangqi: `<circle cx="59" cy="69" r="32" fill="#484049"/>
         <path d="M37 65Q43 43 65 46" fill="none" stroke="#726471"/>`,
       flight: `<path d="M72 83C40 57 42-4 68 5Q91 9 100 61" fill="#fffaf3"/>
@@ -71,6 +87,10 @@ const Art = (() => {
   }
 
   function markings(game) {
+    if (game === 'jungle') {
+      return `<path fill="#fff4d8" d="M40 132Q60 113 88 125Q120 98 152 125Q180 113 200 132Q188 183 120 181Q52 183 40 132"/>
+        <path fill="#613323" d="M81 57Q110 97 99 52M111 51Q120 110 129 51M141 52Q130 97 159 57M42 92Q91 103 40 106M40 115Q78 117 41 127M198 92Q149 103 200 106M200 115Q162 117 199 127"/>`;
+    }
     if (game === 'gomoku') {
       return `<path fill="#fff4d8" d="M41 129Q54 121 72 126Q97 131 108 116Q120 99 132 116Q143 131 168 126Q186 121 199 129Q199 181 120 181Q41 181 41 129"/>
         <path fill="#db7033" d="M91 55Q106 89 105 53 M113 52Q120 102 127 52M135 53Q134 89 149 55M43 100Q72 101 41 111M40 116Q66 118 40 126M197 100Q168 101 199 111M200 116Q174 118 200 126"/>
@@ -110,7 +130,7 @@ const Art = (() => {
         <path d="M112 147Q120 140 128 147Q120 157 112 147" fill="#ff9392" stroke="none"/>`;
     return `<g class="head">
       <g stroke="${ink}" stroke-width="4.5">${ears(game)}</g>
-      <path fill="${game === 'gomoku' ? '#ffb44b' : '#fffaf3'}" d="${facePath}"/>
+      <path fill="${panda ? '#fffaf3' : buddyColors[game]}" d="${facePath}"/>
       <path fill="#bf603a" opacity=".14" d="M41 135Q65 188 167 163Q195 155 199 133Q194 181 120 181Q47 181 41 135"/>
       ${markings(game)}
       <path fill="none" stroke="${ink}" stroke-width="4.5" d="${facePath}"/>
@@ -219,11 +239,38 @@ const Art = (() => {
         <path stroke="#fa6654" stroke-width="6" d="M-8-10h.1M8-10h.1M-8 4h.1M8 4h.1M0-3h.1"/></g>`;
   }
 
+  const animals = [null, ['老鼠','lǎo shǔ'], ['小猫','xiǎo māo'], ['小狗','xiǎo gǒu'], ['狼','láng'],
+    ['豹子','bào zi'], ['老虎','lǎo hǔ'], ['狮子','shī zi'], ['大象','dà xiàng']];
+
+  function animal(rank, cls = '') {
+    const x = (rank - 1) % 4 * 100 / 3;
+    return `<span class="animal-art ${cls}" style="background-position:${x}% ${rank > 4 ? 100 : 0}%" aria-hidden="true"></span>`;
+  }
+
+  function pond(side) {
+    const lily = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})">
+      <path d="M0 0L21-9A24 18 0 1 0 23 4Z" fill="#29835c" transform="translate(0 4)"/>
+      <path d="M0 0L21-9A24 18 0 1 0 23 4Z" fill="#90d848" stroke="#beec65" stroke-width="2"/>
+      <path d="M-16-8Q-11-13-4-12" fill="none" stroke="#ebff9d" stroke-width="3"/></g>`;
+    const ripples = `<path class="ripples" d="M81 56q9 6 19 0t19 0M126 186q8 5 16 0t16 0M25 137q11 7 22 0t22 0M53 270q9 6 18 0"
+      stroke="white" stroke-width="4" opacity=".75" fill="none"/>`;
+    return svg(`<path d="M9 106Q120 45 191 108V32Q195 5 170 8H30Q6 7 9 34ZM9 218Q129 151 191 206V256Q60 298 9 269Z" fill="#edffff" opacity=".18"/>
+      <path d="M100 4V296M4 100H196M4 200H196" stroke="#1377a7" stroke-opacity=".36" stroke-width="2.6" stroke-dasharray="7 7"/>
+      ${ripples}${lily(160,37,.9)}${lily(133,59,.46)}${lily(39,240,.84)}
+      ${flower(158,32,.77,'#ffcae3')}
+      <path d="M36 64q-18 5-17 28m122 190q35 4 36-28" fill="none" stroke="#c4ffff" stroke-width="5"/>`,
+    '0 0 200 300', 'pond ' + side);
+  }
+
   function avatar(game) {
+    if (game === 'jungle') return animal(6, 'avatar');
     return svg(face(game, ''), '6 0 228 198', 'avatar');
   }
 
   function picture(game) {
+    if (game === 'jungle') {
+      return `<span class="tile-art jungle-family">${animal(8)}${animal(6)}${animal(1)}</span>`;
+    }
     let prop;
     if (game === 'gomoku') prop = table();
     if (game === 'xiangqi') prop = pieces();
@@ -366,7 +413,7 @@ const Art = (() => {
 
   return {
     figures, svg, icon, sparkle, star, sprout, cloud, flower, avatar, picture, finale, logo, landscape,
-    planeToken, badgePosition, stoneFace,
+    planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks,
   };
 })();
 

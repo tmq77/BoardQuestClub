@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2 };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -96,7 +96,7 @@ const Games = (() => {
       for (const col of [1, 7]) board[cannons * 9 + col] = side + 'c';
       for (const col of [0, 2, 4, 6, 8]) board[pawns * 9 + col] = side + 'p';
     }
-    const state = { board, turn: human.xiangqi, last: null, winner: null, quiet: 0, log: [] };
+    const state = { board, turn: human.xiangqi, last: null, captured: null, winner: null, quiet: 0, log: [] };
     state.positions = [positionKey(state)];
     return state;
   }
@@ -184,14 +184,19 @@ const Games = (() => {
     return checking.length === 1 ? opponent(checking[0]) : 'draw';
   }
 
+  function movePiece(state, from, to) {
+    state.captured = state.board[to];
+    state.quiet = state.captured ? 0 : state.quiet + 1;
+    state.board = afterMove(state.board, from, to);
+    state.last = [from, to];
+    state.turn = opponent(state.turn);
+  }
+
   function playXiangqi(state, from, to) {
     if (state.winner || !Number.isInteger(from)) return false;
     if (!legalMoves(state, from).some(move => move[1] === to)) return false;
     const side = state.turn;
-    state.quiet = state.board[to] ? 0 : state.quiet + 1;
-    state.board = afterMove(state.board, from, to);
-    state.last = [from, to];
-    state.turn = opponent(side);
+    movePiece(state, from, to);
     state.log.push({ side, check: inCheck(state.board, state.turn) });
     state.winner = legalMoves(state).length ? repetitionResult(state) : side;
     if (!state.winner && state.quiet >= 120) state.winner = 'draw';
@@ -227,6 +232,121 @@ const Games = (() => {
   const xiangqi = {
     start: startXiangqi, play: playXiangqi, pick: pickXiangqi, moves: legalMoves, inCheck,
   };
+
+  // 斗兽棋从上到下排 9 行。红方在下，第二个字符是棋子等级。
+  const den = { r:59, b:3 };
+  const trap = { 2:'b', 4:'b', 10:'b', 52:'r', 58:'r', 60:'r' };
+  const water = at => at >= 21 && at < 42 && [1, 2, 4, 5].includes(at % 7);
+
+  function startJungle() {
+    const board = Array(63).fill(null);
+    const blue = [14, 12, 8, 18, 16, 6, 0, 20]; // 鼠、猫、狗、狼、豹、虎、狮、象
+    blue.forEach((at, i) => {
+      board[at] = 'b' + (i + 1);
+      board[62 - at] = 'r' + (i + 1);
+    });
+    const state = { board, turn: human.jungle, last: null, captured: null, winner: null, quiet: 0 };
+    state.positions = [positionKey(state)];
+    return state;
+  }
+
+  function jungleMoves({ board, turn, winner }, only) {
+    const moves = [];
+    if (winner) return moves;
+    for (let from = 0; from < board.length; from++) {
+      if (only != null && from !== only) continue;
+      if (board[from]?.[0] !== turn) continue;
+      const rank = Number(board[from][1]);
+      for (const step of [-7, 7, -1, 1]) {
+        if ((step === -1 && from % 7 === 0) || (step === 1 && from % 7 === 6)) continue;
+        let to = from + step;
+        if (to < 0 || to >= board.length || to === den[turn]) continue;
+        if (water(to) && rank !== 1) {
+          if (rank !== 6 && rank !== 7) continue;
+          // 只跨过没有鼠的水格，第一只鼠就能拦住整次跳跃。
+          while (water(to) && !board[to]) to += step;
+          if (water(to)) continue;
+        }
+        const target = board[to];
+        if (target) {
+          if (target[0] === turn || water(from) !== water(to)) continue;
+          const other = Number(target[1]);
+          if (trap[to] !== turn) {
+            if (rank === 8 && other === 1) continue;
+            if (rank < other && !(rank === 1 && other === 8)) continue;
+          }
+        }
+        moves.push([from, to]);
+      }
+    }
+    return moves;
+  }
+
+  function playJungle(state, from, to) {
+    if (!Number.isInteger(from) || !jungleMoves(state, from).some(move => move[1] === to)) return false;
+    const side = state.turn;
+    movePiece(state, from, to);
+    const key = positionKey(state);
+    state.positions.push(key);
+    if (to === den[state.turn] || !jungleMoves(state).length) state.winner = side;
+    else if (state.quiet >= 120 || state.positions.filter(p => p === key).length >= 3) state.winner = 'draw';
+    return true;
+  }
+
+  // 越接近对方兽穴越有利。鼠能挡河、吃象，要比单看等级更珍贵。
+  const jungleValue = [0, 33, 19, 22, 26, 32, 49, 55, 59];
+  function jungleScore(board, turn) {
+    let score = 0;
+    for (let at = 0; at < board.length; at++) {
+      const piece = board[at];
+      if (!piece) continue;
+      const side = piece[0];
+      const row = Math.floor(at / 7);
+      const distance = Math.abs(at % 7 - 3) + (side === 'r' ? row : 8 - row);
+      const pressure = distance === 1 ? 32 : distance === 2 ? 10 : 0;
+      const points = jungleValue[piece[1]] + (11 - distance) * 2 + pressure;
+      score += side === turn ? points : -points;
+    }
+    return score;
+  }
+
+  function jungleReply(board, turn, depth, alpha, beta) {
+    const moves = jungleMoves({ board, turn });
+    if (!moves.length) return -1000;
+    if (!depth) return jungleScore(board, turn);
+    const foe = opponent(turn);
+    for (const [from, to] of moves) {
+      if (to === den[foe]) return 1000;
+      const score = -jungleReply(afterMove(board, from, to), foe, depth - 1, -beta, -alpha);
+      alpha = Math.max(alpha, score);
+      if (alpha >= beta) break;
+    }
+    return alpha;
+  }
+
+  function pickJungle(state, level, only) {
+    const { board, turn } = state;
+    const foe = opponent(turn);
+    const depth = { easy:0, normal:1, hard:2 }[level];
+    const noise = [13, 3, 1][depth];
+    let highest = -Infinity;
+    let best = null;
+    for (const [from, to] of jungleMoves(state, only)) {
+      if (to === den[foe]) return [from, to];
+      const next = afterMove(board, from, to);
+      let score = -jungleReply(next, foe, depth, -Infinity, Infinity);
+      if (score === 1000) return [from, to];
+      if (state.positions.includes(positionKey({ board:next, turn:foe }))) score -= 15;
+      score += Math.random() * noise;
+      if (score > highest) {
+        best = [from, to];
+        highest = score;
+      }
+    }
+    return best;
+  }
+
+  const jungle = { start:startJungle, play:playJungle, moves:jungleMoves, pick:pickJungle, water, den, trap };
 
   function startFlight() {
     const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
@@ -338,7 +458,7 @@ const Games = (() => {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

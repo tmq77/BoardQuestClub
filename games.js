@@ -1225,30 +1225,20 @@ const Games = (() => {
       'fair','hat','potion','wand','gift','gem','crown','chest'];
     const advance = (from,steps) => (from+steps)%places.length;
 
-    // 两端各有一个折返，走满三排，另外两边只走一排。总格数 = 2 × 长边 + 6 × 短边 - 12。
+    // 四个角只数一次。比较所有单圈布局，选出格子短边最长的那种。
     function route(width,height) {
-      const portrait = height>width;
-      const short = Math.max(width,height)>1.55*Math.min(width,height) ? 7 : 8;
-      const long = (places.length+12)/2-3*short;
-      const cols = portrait?short:long, rows = portrait?long:short;
-      const right = long-1, bottom = short-1;
-      const bends = [[0,bottom],[0,0],[1,0],[1,bottom-1],[2,bottom-1],[2,0],
-        [right-2,0],[right-2,bottom-1],[right-1,bottom-1],[right-1,0],[right,0],[right,bottom]];
-      // 竖屏把整条路线转九十度，再从左下角的红旗出发。
-      const corners = portrait ? bends.map(([x,y])=>[bottom-y,x]) : bends;
-      if (portrait) corners.unshift(corners.pop());
-      const cells = [];
-      for (let [i,[x,y]] of corners.entries()) {
-        const [toX,toY] = corners[(i+1)%corners.length];
-        const dx = Math.sign(toX-x), dy = Math.sign(toY-y);
-        const dir = dx>0?'right':dx<0?'left':dy>0?'down':'up';
-        while (x!==toX || y!==toY) {
-          cells.push({x,y,dir});
-          x+=dx;
-          y+=dy;
-        }
+      const sum = places.length/2+2;
+      let cols = 8;
+      for (let n=9;n<=sum-8;n++) {
+        if (Math.min(width/n,height/(sum-n))>Math.min(width/cols,height/(sum-cols))) cols = n;
       }
-      return { cols,rows,cells, insetX:portrait?1:3, insetY:portrait?3:1 };
+      const rows = sum-cols;
+      const cells = [];
+      for (let y=rows-1;y>0;y--) cells.push({ x:0,y,dir:'up' });
+      for (let x=0;x<cols-1;x++) cells.push({ x,y:0,dir:'right' });
+      for (let y=0;y<rows-1;y++) cells.push({ x:cols-1,y,dir:'down' });
+      for (let x=cols-1;x>0;x--) cells.push({ x,y:rows-1,dir:'left' });
+      return { cols,rows,cells };
     }
 
     const price = 4;

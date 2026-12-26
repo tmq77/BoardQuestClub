@@ -116,8 +116,8 @@
     town: {
       name:'松果小富翁', pinyin:'sōng guǒ xiǎo fù wēng', friend:'小熊', reading:'xiǎo xióng',
       rules:[
-        ['红帽小熊先走。点骰子，沿箭头走。','hóng mào xiǎo xióng xiān zǒu, diǎn tóu zi, yán jiàn tóu zǒu'],
-        ['绕岛五十六格。转弯时看小箭头。','rào dǎo wǔ shí liù gé, zhuǎn wān shí kàn xiǎo jiàn tóu'],
+        ['红帽小熊先走。点骰子，绕岛走。','hóng mào xiǎo xióng xiān zǒu, diǎn tóu zi, rào dǎo zǒu'],
+        ['红旗出发，沿海岸走五十六格。','hóng qí chū fā, yán hǎi àn zǒu wǔ shí liù gé'],
         ['各有十二颗松果。经过红旗加五颗。','gè yǒu shí èr kē sōng guǒ, jīng guò hóng qí jiā wǔ kē'],
         ['空地花四颗摆摊，对手来付两颗。','kòng dì huā sì kē bǎi tān, duì shǒu lái fù liǎng kē'],
         ['掷骰前点自己的摊，花四颗盖店。','zhì tóu qián diǎn zì jǐ de tān, huā sì kē gài diàn'],
@@ -287,38 +287,26 @@
     </div>`;
   }
 
-  function townTurn(busy) {
-    const wallets = ['red','blue'].map(side=>{
+  function townTurn() {
+    const wallet = side=>{
       const p = state[side];
       const current = state.turn===side && !state.winner;
-      return `<div class="wallet ${side}" ${current?'aria-current="true"':''}>
-        ${trader(side)}<div><div class="purse">${townIcon('acorn')}<b>${p.cash}</b></div>
+      return `<div class="wallet ${side}" ${current?'aria-current="true"':''} aria-label="${townNames[side][0]}，${p.cash} 颗松果，总分 ${tour.score(state,side)}">
+        <div class="tc-portrait">${trader(side)}${p.shield?`<span class="tc-pass" aria-label="一张免租券">${townIcon('shield')}</span>`:''}</div>
+        <div class="tc-account"><div class="purse">${townIcon('acorn')}<b>${p.cash}</b></div>
           <div class="worth">${label('总分','zǒng fēn')} <b>${tour.score(state,side)}</b></div></div>
-        ${p.shield?`<span class="tc-pass" aria-label="一张免租券">${townIcon('shield')}</span>`:''}
       </div>`;
-    }).join('');
-    const name = label(...townNames[state.turn]);
-    let prompt;
-    if (state.winner) prompt = status(false);
-    else if (state.phase==='walk') prompt = label('出发啦！','chū fā la');
-    else if (state.phase==='report') prompt = label('到站啦！','dào zhàn la');
-    else if (state.phase==='offer') prompt = label('要摆摊吗？','yào bǎi tān ma');
-    else if (busy) prompt = label('想一想','xiǎng yi xiǎng');
-    else if (selected!==null) prompt = label('要盖店吗？','yào gài diàn ma');
-    else if (state.lots.some((_,i)=>tour.canBuild(state,i))) prompt = label('点摊盖店','diǎn tān gài diàn');
-    else prompt = label('掷骰子出发','zhì tóu zi chū fā');
-    return {
-      wallets:`<div class="wallets">${wallets}</div>`,
-      prompt:`<div class="tc-prompt ${state.turn}">${state.winner?'':name}${prompt}</div>`,
     };
+    return `<div class="wallets">${wallet('red')}
+      <div class="tc-round">
+        <span aria-label="第 ${state.round} 轮，共 ${state.limit} 轮">${state.round} / ${state.limit} 轮</span>
+        ${mode==='solo' ? `<span class="difficulty">${levels[level][0]}</span>` : ''}
+      </div>${wallet('blue')}</div>`;
   }
 
   function townNote() {
     const a = state.last;
-    if (selected!==null) return label('收租 2 → 5','shōu zū');
     if (state.phase==='walk') return label(`前进 ${state.dice} 格`,'qián jìn     gé');
-    if (state.phase==='offer') return label('摆摊收租 2','bǎi tān shōu zū');
-    if (!a || state.phase==='roll' && !state.built) return label('经过红旗 +5','jīng guò hóng qí');
     const names = {
       gate:['经过红旗','jīng guò hóng qí'], fair:['丰收节','fēng shōu jié'],
       gift:['小礼物','xiǎo lǐ wù'], shield:['拿到免租券','ná dào miǎn zū quàn'],
@@ -336,10 +324,39 @@
     token.dataset.stop = lot.dataset.lot;
     token.style.left = lot.style.left;
     token.style.top = lot.style.top;
+    token.classList.toggle('north',lot.style.top==='0%');
   }
 
   function townPlace(i) {
-    return label(...streets[Math.floor(i/4)])+`<b>${i+1} / ${tour.places.length}</b>`;
+    return label(...streets[Math.floor(i/4)]);
+  }
+
+  // 每次只显示当前一步。停下后用大图介绍落点，骰子在走完时收起。
+  function townDock() {
+    const { turn,phase,last,winner } = state;
+    if (winner) return '';
+    const shop = phase==='roll' && (selected!==null || Number.isInteger(hint));
+    if (phase==='roll' && !shop && !state.built) {
+      return !(mode==='solo' && turn==='blue') && state.lots.some((_,i)=>tour.canBuild(state,i)) ?
+        `<div class="tc-note tc-upgrade">${label('点小摊盖店','diǎn xiǎo tān gài diàn')}</div>` : '';
+    }
+    if (phase==='walk') {
+      return `<div class="tc-log">
+        <span class="roll-value" aria-label="${state.dice} 点">${dieFace(state.dice)}</span>
+        <div><div class="tc-place">${townPlace(state[turn].pos)}</div><div class="tc-note">${townNote()}</div></div>
+      </div>`;
+    }
+    const focus = shop ? (selected ?? hint) : last.at;
+    const pass = last?.pass && last.type!=='gate' && phase!=='roll';
+    const art = phase==='roll' ?
+      svg(Art.townShop(turn,state.lots[focus].level),'0 0 100 100','tc-icon') : townIcon(tour.places[focus]);
+    const note = shop ? label('租金','zū jīn')+` ${tour.rent[1]} → ${tour.rent[2]}` :
+      phase==='offer' ? label('收租','shōu zū')+townIcon('acorn')+tour.rent[1] : townNote();
+    return `<div class="tc-log" aria-label="${district[focus]}">
+      ${art}<div class="tc-detail"><div class="tc-place">${townPlace(focus)}</div>
+        <div class="tc-note">${note}${pass?`<span class="tc-gate">${townIcon('gate')}+5</span>`:''}</div>
+      </div>
+    </div>`;
   }
 
   // 转屏只改布局，棋子仍停在已经走到的格子，走子时地图固定。
@@ -349,12 +366,10 @@
     if (!field) return;
     const {width,height} = field.getBoundingClientRect();
     if (!width || !height) return;
-    const {cols,rows,cells,insetX,insetY} = tour.route(width,height);
+    const {cols,rows,cells} = tour.route(width,height);
     field.classList.remove('tracking');
     field.style.setProperty('--cw',`${100/cols}%`);
     field.style.setProperty('--ch',`${100/rows}%`);
-    field.style.setProperty('--shore-x',`${insetX*100/cols}%`);
-    field.style.setProperty('--shore-y',`${insetY*100/rows}%`);
     field.style.setProperty('--pitch',`${Math.min(width/cols,height/rows)}px`);
     const lots = field.querySelectorAll('.tc-lot');
     cells.forEach(({x,y,dir},i)=>{
@@ -369,15 +384,15 @@
   const townResize = new ResizeObserver(fitTown);
   townResize.observe(app);
 
-  function townBoard(busy,header,turn,tools) {
+  function townBoard(busy,header,turn,actions) {
     const cells = tour.places.map((key,i)=>{
       const lot = state.lots[i], side = lot?.side;
       const active = !busy && tour.canBuild(state,i);
       const tag = active?'button':'div';
-      const cls = ['tc-lot',side||key,`street-${Math.floor(i/4)}`];
+      const cls = ['tc-lot',side||key];
       if (state.red.pos===i || state.blue.pos===i) cls.push('occupied');
       if (selected===i) cls.push('chosen');
-      if (state.phase==='offer' && state[state.turn].pos===i) cls.push('vacant');
+      if (!state.winner && state.phase!=='walk' && state[state.turn].pos===i) cls.push('current');
       if (hint===i) cls.push('tc-guide');
       const title = district[i]+(lot?`，${townNames[side][0]}的${lot.level===2?'商店':'小摊'}，租金${tour.rent[lot.level]}`:'')+(active?'，可以盖店':'');
       const art = lot ? svg(Art.townShop(side,lot.level),'0 0 100 100','tc-shop') : townIcon(key);
@@ -389,42 +404,21 @@
     const together = state.red.pos===state.blue.pos;
     const kids = ['red','blue'].map(side=>`<div class="tc-token stopped ${side}${state.lots[state[side].pos]?' tenant':''}${together?' pair':''}" data-stop="${state[side].pos}"
       aria-label="${townNames[side][0]}在${district[state[side].pos]}"><span>${trader(side)}</span></div>`).join('');
-    const last = state.last;
-    const pass = !state.winner && last?.pass && last.type!=='gate' && state.phase!=='roll';
-    const focus = selected ?? (Number.isInteger(hint)?hint:null) ?? (state.built && last?.type==='build'?last.at:state[state.turn].pos);
+    const trade = !busy && (selected!==null || state.phase==='offer');
     return `<div class="frame"><div class="board town" aria-label="环岛小镇，共 ${tour.places.length} 格" role="group" aria-busy="${busy}">
       <div class="town-square"><div class="tc-inner">
-        <div class="tc-stage">${Art.townIsland()}
-          <div class="tc-round">
-            ${mode==='solo' ? `<span class="difficulty">${levels[level][0]}</span>` : label('第','dì')}
-            <span aria-label="第 ${state.round} 轮，共 ${state.limit} 轮">${state.round} / ${state.limit}</span> ${label('轮','lún')}
-          </div>
+        <div class="tc-stage">${Art.townIsland()}</div>
+        ${header}${control('rules','rules','怎么玩')}${turn}${control('reset','replay','重新来')}
+        <div class="tc-dock ${trade?'trade':''}" role="status" aria-label="${townNames[state.turn][0]}的回合">
+          ${townDock()}${actions}
         </div>
-        ${header}${turn.wallets}
-        <div class="tc-place">${townPlace(focus)}</div>
-        <div class="turn town-turn" role="status">
-          ${turn.prompt}
-          <div class="tc-log">
-            ${pass?`<span class="tc-gate">${townIcon('gate')}+5</span>`:''}
-            ${state.dice?`<span class="roll-value" aria-label="${state.dice} 点">${dieFace(state.dice)}</span>`:''}
-            <div class="tc-note">${townNote()}</div>
-          </div>
-        </div>
-        ${tools}
       </div></div>${cells}${kids}</div></div>`;
   }
 
   function townActions(busy) {
     if (busy) {
-      if (state.phase==='report') {
-        const a = state.last;
-        const pay = a.type==='rent' && a.amount<0;
-        const to = state.turn==='red'?'blue':'red';
-        const receipt = pay ? trader(state.turn)+townIcon('acorn')+(-a.amount)+' ➜ '+trader(to) :
-          trader(state.turn)+townIcon('acorn')+state[state.turn].cash;
-        return `<div class="town-event tc-receipt">${receipt}</div>`;
-      }
-      return `<div class="town-event">${state.phase==='walk'?label('走一走','zǒu yi zǒu'):label('小兔的回合','xiǎo tù de huí hé')}</div>`;
+      if (state.phase!=='roll' || state.built) return '';
+      return `<div class="town-event">${label('小兔在想…','xiǎo tù zài xiǎng')}</div>`;
     }
     const choice = (name,text,cls='')=>action(name,text,cls+(hint===name?' tc-guide':''));
     const advice = hasHint() && (state.phase==='offer' || state.lots.some((_,i)=>tour.canBuild(state,i))) ?
@@ -434,7 +428,8 @@
       choice('buy',label('买地','mǎi dì')+cost,'primary')+advice;
     if (selected!==null) return choice('back',label('取消','qǔ xiāo'))+
       choice('build',label('盖店','gài diàn')+cost,'primary');
-    return choice('roll',cube(5)+label('掷骰子','zhì tóu zi'),'primary')+advice;
+    const who = state.turn==='red' ? ['小熊掷骰','xiǎo xióng zhì tóu'] : ['小兔掷骰','xiǎo tù zhì tóu'];
+    return choice('roll',cube(5)+label(...who),'primary')+advice;
   }
 
   function townWalk(animate) {
@@ -500,7 +495,7 @@
     else playSound('move');
     if (lowMotion.matches) return;
     if (build) pad.classList.add('construct');
-    if (parcel) pad.classList.add('tc-open');
+    if (parcel) field.querySelector('.tc-log').classList.add('tc-open');
     if (amount || state.last.pass) app.querySelector('.wallet.'+side).classList.add('counting');
     if (type==='rent') app.querySelector('.wallet:not(.'+side+')').classList.add('counting');
     if (build || parcel || amount || type==='gate') {
@@ -1556,20 +1551,21 @@
       `<span class="difficulty ${level}">${label(...extendedLevels[level])}</span>` : '';
     const header = `<header>${control('leave','home','返回选棋')}
       <div class="match-title"><h1>${label(entry.name,entry.pinyin)}</h1>${badge}</div>${volume()}</header>`;
+    const actions = `<div class="actions ${busy && !finished ? 'busy' : ''}">${controls}</div>`;
     const tools = `<div class="tools">
-      <div class="actions ${busy && !finished ? 'busy' : ''}">${controls}</div>
+      ${actions}
       <div class="utility">
         ${action('rules',icon('rules') + label('怎么玩','zěn me wán'))}
         ${action('reset',icon('replay') + label('重新来','chóng xīn lái'))}
       </div>
     </div>`;
-    const turn = game==='town' ? townTurn(busy) : game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn(busy) :
+    const turn = game==='town' ? townTurn() : game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn(busy) :
       game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) :
       `<div class="turn" role="status">${portrait}
         <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
       </div>`;
     app.innerHTML = `<section class="match ${game}" data-turn="${side}">
-      ${game==='town' ? townBoard(busy,header,turn,tools) : header+turn+board(busy)+tools}
+      ${game==='town' ? townBoard(busy,header,turn,actions) : header+turn+board(busy)+tools}
     </section>`;
     if (game==='town') fitTown();
     if (busy) app.querySelector('.hint')?.setAttribute('disabled','');

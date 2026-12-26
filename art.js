@@ -979,32 +979,60 @@ const Art = (() => {
       <ellipse rx="23" ry="6" fill="#568a4280"/><path d="M0 0V-29" stroke="#8d4e29" stroke-width="11"/>
       <path d="M-22-30Q-23-78 0-78Q21-78 23-30Q16-11 0-12Q-17-12-22-30" fill="url(#nut-mint)" stroke="#458d48" stroke-width="3"/>
       <path d="M-12-50Q-11-61-6-65" fill="none" stroke="#eeff9b" stroke-width="5"/></g>`;
-    return svg(`${cloud(-144,21,.85)}${cloud(395,26,1.1)}${cloud(589,12,1.53)}
-      ${sparkle(380,241,1.15)}${sparkle(-66,243,.9)}${sparkle(557,209,1.2)}
-      ${cloud(-8,22,1.2)}${cloud(205,43,1.4)}${cloud(85,49,.7,'#ddfbff')}
-      <path d="M-320 128Q-223 51-141 89T0 106Q64 55 150 108Q221 44 300 93Q357 132 445 82T620 97T940 106Q1027 58 1150 99T1470 93T1800 103H3200V144H-320Z" fill="#6bc699"/>
-      <path d="M-320 100Q-221 71-150 98T0 115Q58 83 156 122Q229 84 300 104Q379 71 462 111T640 96T940 101Q1080 126 1170 111T1440 93T1800 114H3200V161H-320Z" fill="#99df71"/>
-      <defs><pattern id="tc-waves" width="360" height="224" patternUnits="userSpaceOnUse">
-        <path d="M46 48q10 6 19 0t19 0M225 146q10 6 19 0t19 0M153 182h19M300 81h30" fill="none" stroke="#cbffff" opacity=".55" stroke-width="3"/>
-        <path d="M29 159q19-17 33 0l9-6v12l-9-6q-14 17-33 0M176 69q-12-10-21 0l-6-4v8l6-4q9 10 21 0" fill="#18adc9" opacity=".32"/>
-        ${sparkle(272,27,.68,'#bdffff')}${sparkle(105,136,.54,'#a3ffff')}
-      </pattern></defs>
-      <path d="M-320 129H3200V1800H-320Z" fill="#41d6db"/>
-      <path d="M-320 129H3200V1800H-320Z" fill="url(#tc-waves)"/>
-      <g class="tide-lines" fill="none" stroke="#b0ffff" stroke-width="3">
-        <path d="M-154 176H-99M-52 188H-18M340 178H382M459 150H532M387 272H449M602 254H683M-4 154H31M51 143H89M272 143H301M13 212H64M227 219H275M170 235H212M21 252H47"/>
-        <ellipse cx="151" cy="175" rx="139" ry="47" fill="#72e7db"/></g>
-      <ellipse cx="151" cy="171" rx="132" ry="45" fill="#dc954f" stroke="#fffad4" stroke-width="5"/>
-      <ellipse cx="151" cy="165" rx="132" ry="41" fill="#a2de4e" stroke="#fee381" stroke-width="7"/>
-      <ellipse cx="138" cy="157" rx="94" ry="30" fill="#cdec5b"/>
-      <path d="M113 206Q211 188 155 164L179 155Q246 184 185 205Z" fill="#fff0ad"/>
-      ${tree(60,151,.92)}${tree(86,142,1.15)}${tree(249,156,.9)}
+    return svg(`<defs>
+      <linearGradient id="tc-water" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="135" y2="320">
+        <stop stop-color="#a0f3eb"/><stop offset=".12" stop-color="#74e5e5"/>
+        <stop offset=".56" stop-color="#46cfe6"/><stop offset="1" stop-color="#32b8da"/>
+      </linearGradient>
+      <linearGradient id="tc-grass" x2="0" y2="1">
+        <stop stop-color="#82d968"/><stop offset=".55" stop-color="#d2f771"/><stop offset="1" stop-color="#94d651"/>
+      </linearGradient>
+      <pattern id="tc-waves" width="280" height="154" patternUnits="userSpaceOnUse">
+        <path d="M33 16h18m3-6h9M177 100h22m6 0h3M107 58q6 4 12 0t12 0M212 34h23" stroke="#ebffff" opacity=".58" stroke-width="2.2" fill="none"/>
+        <path d="M13 124q14-11 25 0l6-4v8l-6-4q-11 11-25 0" fill="#008cb8" opacity=".16"/>
+        ${sparkle(67,82,.49,'#c0ffff')}${sparkle(259,46,.35,'#faffff')}
+      </pattern>
+    </defs>
+    <g opacity=".9">
+      ${cloud(-142,60,.93)}${cloud(-12,75,.81)}${cloud(409,61,1.02)}
+      ${cloud(223,68,1.05)}${cloud(41,35,.61)}${cloud(165,5,.86,'#efffff')}
+    </g>
+    <g stroke="#4895b4" stroke-width="2.4" fill="none" opacity=".72">
+      <path d="M46 72q6-2 10 4 2-7 9-8m4-7q4 0 6 3 2-5 6-5M333 97q6-1 10 4 3-7 9-7"/>
+    </g>
+    <path d="M-1200 141V99Q-908 71-772 115T-433 109T-138 108Q-61 85-18 115T78 116Q111 81 189 114Q239 81 311 117T441 109T589 117T938 119T1499 117V141Z" fill="#95dcd0"/>
+    <path d="M-1200 135V110Q-909 98-645 121T-355 125T-228 117Q-169 92-108 117T-16 122Q38 100 90 123T233 118Q278 110 326 127Q393 97 457 113T560 119T705 118T1499 120V135Z" fill="#abe7a3"/>
+    <path d="M-1200 135H1500V1400H-1200Z" fill="url(#tc-water)"/>
+    <path d="M-1200 135H1500V1400H-1200Z" fill="url(#tc-waves)"/>
+    <g class="tide-lines" fill="none" stroke="#ceffff" stroke-width="2.6">
+      <path d="M-144 157h44m9 0h15M-32 222h46M245 220h33m28-81h30m-310 0h25M336 198h35m5 0h7M4 174h15M275 158h20"/>
+      <ellipse cx="150" cy="176" rx="135" ry="45" fill="#80ede2"/>
+    </g>
+    <g transform="translate(364 185)">
+      <ellipse rx="28" ry="4" fill="#45bbcf"/>
+      <g class="tc-skiff" stroke-width="1.8" stroke="#aa6135">
+        <path d="M-25-9H24L17-1H-17Z" fill="#f37b48"/>
+        <path d="M-3-11V-49M-3-48L-16-44-3-40" fill="#ff7670"/>
+        <path d="M-3-38L-21-14H-3ZM1-37Q20-24 20-14H1Z" fill="#fffef1"/>
+        <path d="M2-22H15L17-18H2Z" fill="#ffbe3b" stroke="none"/>
+      </g>
+      <path d="M-33 1h15m4 0H8m6 0h22" stroke="#eeffff" stroke-width="2.3"/>
+    </g>
+    <ellipse cx="150" cy="171" rx="124" ry="42" fill="#efaf5e" stroke="#fffde9" stroke-width="5"/>
+    <ellipse cx="150" cy="166" rx="124" ry="40" fill="#ffea9a"/>
+    <ellipse cx="150" cy="161" rx="116" ry="35" fill="url(#tc-grass)"/>
+    <path d="M132 205Q199 188 142 171L158 167Q224 185 176 205Z" fill="#fff1bd"/>
+    <path d="M149 179h13m-4 7h15m-7 7h15" stroke="#eabe72" stroke-width="3"/>
+    ${tree(71,154,.73)}${tree(94,151,.97)}${tree(235,158,.79)}
+    <g transform="translate(36 41) scale(.76)">
       <g class="town-mill" stroke="#884526" stroke-width="3">
         <ellipse cx="155" cy="172" rx="62" ry="12" stroke="none" fill="#3a812c66"/>
         <path d="M101 167L116 99H184L201 167Q148 182 101 167Z" fill="#fff5cb"/>
         <path d="M188 110L201 167L182 172L170 110Z" fill="#efb564" stroke="none"/>
         <path d="M103 154Q150 166 197 154L201 167Q147 183 101 167Z" fill="#ed6b4e"/>
         <path d="M136 173V151A14 14 0 0 1 164 151V174Z" fill="#af622e"/>
+        <path d="M144 164V151Q144 144 150 144" stroke="#d9934e" fill="none" stroke-width="4"/>
+        <circle cx="156" cy="157" r="2.7" fill="#ffe88a" stroke="none"/>
         <path d="M110 147L117 120H130L128 147ZM174 146L170 120H183L190 146Z" fill="#6ad8ed"/>
         <path d="M96 111Q112 75 150 54Q192 78 205 111Q150 121 96 111Z" fill="url(#nut-rose)"/>
         <path d="M104 99Q150 106 197 99" stroke="#ffc553" fill="none"/>
@@ -1012,9 +1040,18 @@ const Art = (() => {
           <path d="M150 108V43" stroke-width="6"/>
           <path d="M150 44H169L164 84L150 93Z" fill="#fffeea"/><path d="M152 55H167M152 68H166M152 80H165" stroke="#e5ac59" stroke-width="2.5"/></g>`).join('')}</g>
         <circle cx="150" cy="108" r="11" fill="url(#nut-honey)"/></g>
-      ${tree(43,171,.68)}${tree(225,169,1.2)}${tree(252,176,.6)}
-      ${flower(78,182,.59,'#fff')}${flower(59,174,.45,'#ff9aba')}${flower(215,179,.63,'#fff')}
-      ${sparkle(18,187,.93)}${sparkle(274,107,1.2)}${sparkle(248,228,1)}`, '0 0 300 300','town-island');
+      </g>
+      ${tree(54,168,.64)}${tree(212,164,1.02)}${tree(247,173,.50)}
+      ${flower(77,170,.49,'#fff')}${flower(64,169,.32,'#ff8998')}${flower(97,180,.54,'#ff97ab')}
+      ${flower(214,175,.51,'#fff')}${flower(231,172,.38,'#ff919d')}
+      <g stroke="#a75d39" stroke-width="1.7">
+        <path d="M164 199H190L207 219V224H173V219Z" fill="#bf7548"/>
+        <path d="M164 199H190L207 219H173Z" fill="#ffc576"/>
+        <path d="M166 204H194M168 209H198M171 214H202" fill="none"/>
+        ${[[164,200],[190,200],[173,221],[207,221]].map(([x,y])=>`<g transform="translate(${x} ${y})">
+          <rect x="-2" y="-7" width="4" height="11" rx="2" fill="#c78248"/><ellipse cy="-6" rx="2.8" ry="2" fill="#ffdf98"/></g>`).join('')}
+      </g>
+      ${sparkle(22,190,.78)}${sparkle(266,119,.68)}${sparkle(91,216,.51)}`, '0 0 300 300','town-island');
   }
 
   function townCard() {

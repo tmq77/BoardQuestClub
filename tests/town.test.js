@@ -23,27 +23,34 @@ test('两种局长共用五十六格环岛，松果和店铺各归各家',()=>{
   }
   assert.throws(()=>town.start(0),RangeError);
 });
-test('横竖屏两端折返，所有格子同屏且不侵入岛中央，顺着箭头走完正好回到左下角',()=>{
-  for (const [w,h] of [[320,720],[768,1024],[800,800],[1024,768],[844,390],[1550,1000],[1551,1000]]) {
-    const {cols,rows,cells,insetX,insetY}=town.route(w,h);
+test('环岛只拐四次弯，手机和平板都从左下角顺时针走完一圈',()=>{
+  for (const [w,h] of [[320,720],[768,1024],[800,800],[1024,768],[844,390],[2550,1350],[390,844],[280,960]]) {
+    const {cols,rows,cells}=town.route(w,h);
     assert.equal(cells.length,town.places.length);
-    assert.equal(cols*rows-(cols-2*insetX)*(rows-2*insetY),cells.length);
+    assert.equal(2*(cols+rows)-4,cells.length);
     assert.equal(new Set(cells.map(c=>`${c.x}/${c.y}`)).size,cells.length);
     assert.deepEqual(cells[0],{x:0,y:rows-1,dir:'up'});
     const delta={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
+    const bends=[];
     for(const [i,c] of cells.entries()) {
       const next=cells[town.advance(i,1)];
       assert.ok(c.x>=0&&c.x<cols&&c.y>=0&&c.y<rows);
-      assert.ok(c.x<insetX||c.y<insetY||c.x>=cols-insetX||c.y>=rows-insetY);
+      assert.ok(c.x===0||c.y===0||c.x===cols-1||c.y===rows-1);
       assert.deepEqual([next.x-c.x,next.y-c.y],delta[c.dir]);
+      if(c.dir!==next.dir) bends.push(next.dir);
     }
+    assert.deepEqual(bends,['right','down','left','up']);
   }
 });
 
-test('增加街道后常用手机和平板仍保留能点的大格子',()=>{
-  for(const [width,height,min] of [[369,815,52],[824,363,51],[988,725,90],[730,980,90]]) {
+test('单圈布局尽量用满短边，保留至少八列八行给小屏中央的操作区',()=>{
+  for(const [width,height] of [[369,815],[824,363],[988,725],[730,980],[320,480],[1280,720],[700,700]]) {
     const {cols,rows}=town.route(width,height);
-    assert.ok(Math.min(width/cols,height/rows)>=min);
+    assert.ok(cols>=8 && rows>=8);
+    const size=Math.min(width/cols,height/rows);
+    for(let across=8;across<=22;across++) {
+      assert.ok(size>=Math.min(width/across,height/(30-across)));
+    }
   }
 });
 

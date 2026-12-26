@@ -113,6 +113,22 @@
         ['一样多或局面重复三次，打平。','yí yàng duō huò jú miàn chóng fù sān cì, dǎ píng'],
       ],
     },
+    town: {
+      name:'松果小富翁', pinyin:'sōng guǒ xiǎo fù wēng', friend:'小熊', reading:'xiǎo xióng',
+      rules:[
+        ['红帽小熊先走。点骰子，沿箭头走。','hóng mào xiǎo xióng xiān zǒu, diǎn tóu zi, yán jiàn tóu zǒu'],
+        ['绕岛五十六格。转弯时看小箭头。','rào dǎo wǔ shí liù gé, zhuǎn wān shí kàn xiǎo jiàn tóu'],
+        ['各有十二颗松果。经过红旗加五颗。','gè yǒu shí èr kē sōng guǒ, jīng guò hóng qí jiā wǔ kē'],
+        ['空地花四颗摆摊，对手来付两颗。','kòng dì huā sì kē bǎi tān, duì shǒu lái fù liǎng kē'],
+        ['掷骰前点自己的摊，花四颗盖店。','zhì tóu qián diǎn zì jǐ de tān, huā sì kē gài diàn'],
+        ['每轮能盖一家。对手来付五颗。','měi lún néng gài yì jiā, duì shǒu lái fù wǔ kē'],
+        ['不够就付到零。回自家加两颗。','bú gòu jiù fù dào líng, huí zì jiā jiā liǎng kē'],
+        ['礼物送松果或免租券，能免一次。','lǐ wù sòng sōng guǒ huò miǎn zū quàn, néng miǎn yí cì'],
+        ['风车送两颗，每块自家地再加一颗。','fēng chē sòng liǎng kē, měi kuài zì jiā dì zài jiā yì kē'],
+        ['一人走一次算一轮。最后比总分。','yì rén zǒu yí cì suàn yì lún, zuì hòu bǐ zǒng fēn'],
+        ['松果一颗一分，小摊三分，商店六分。','sōng guǒ yì kē yì fēn, xiǎo tān sān fēn, shāng diàn liù fēn'],
+      ],
+    },
   };
   const levels = {
     easy: ['新手', 'xīn shǒu'], normal: ['进阶', 'jìn jiē'], hard: ['挑战', 'tiǎo zhàn'],
@@ -126,7 +142,7 @@
     r: ['红方', 'hóng fāng'], b: ['黑方', 'hēi fāng'], w: ['白方', 'bái fāng'],
     0: ['红队', 'hóng duì'], 1: ['黄队', 'huáng duì'], 2: ['蓝队', 'lán duì'], 3: ['绿队', 'lǜ duì'],
   };
-  const sideName = side => game === 'jungle' && side === 'b' ? ['蓝方', 'lán fāng'] : sides[side];
+  const sideName = side => game === 'town' ? townNames[side] : game === 'jungle' && side === 'b' ? ['蓝方', 'lán fāng'] : sides[side];
   const teams = ['#ed5658', '#eda31c', '#2784ed', '#19ae80'];
   let game, state, mode, level;
   let skySize = 6, flipping = false;
@@ -246,6 +262,294 @@
   }
 
   const wildSizes = { crab:5, mushroom:5 };
+  // 松果小富翁的格子从左下角出发，按顺时针编号。
+  const tour = Games.town;
+  let townLimit = 10;
+  const townNames = { red:['小熊','xiǎo xióng'], blue:['小兔','xiǎo tù'] };
+  const district = ['起点','苹果','青梨','樱桃','礼物','蛋糕','冰淇淋','甜甜圈','风车','郁金香','小雏菊','四叶草','礼物','彩球','小鸭','风筝',
+    '风车','太阳','云朵','月亮','礼物','贝壳','帆船','小鱼',
+    '风车','小芽','蘑菇','松树','礼物','铃铛','小鼓','音符',
+    '风车','火箭','行星','星星','礼物','水母','海星','鲸鱼',
+    '风车','调色盘','画笔','彩虹','礼物','足球','篮球','网球',
+    '风车','魔法帽','魔法药水','魔法棒','礼物','宝石','皇冠','宝箱'];
+  const streets = [
+    ['水果街','shuǐ guǒ jiē'],['甜点街','tián diǎn jiē'],['花草街','huā cǎo jiē'],['玩具街','wán jù jiē'],
+    ['天空街','tiān kōng jiē'],['海湾街','hǎi wān jiē'],['森林街','sēn lín jiē'],['音乐街','yīn yuè jiē'],
+    ['星空街','xīng kōng jiē'],['海底街','hǎi dǐ jiē'],['彩虹街','cǎi hóng jiē'],['运动街','yùn dòng jiē'],
+    ['魔法街','mó fǎ jiē'],['宝藏街','bǎo zàng jiē'],
+  ];
+  const townIcon = key => svg(`<use href="#tc-${key}"/>`,'0 0 100 100','tc-icon');
+  const trader = side => svg(Art.townKid(side),'0 0 100 100','tc-face');
+  function tourLengths() {
+    return `<div class="modes sizes" role="group" aria-label="回合数">
+      ${[10,16].map(n=>`<button data-length="${n}" aria-pressed="${townLimit===n}"><span>${n}</span>
+        ${n===10?label('轮 · 短局','lún   duǎn jú'):label('轮 · 长局','lún   cháng jú')}</button>`).join('')}
+    </div>`;
+  }
+
+  function townTurn(busy) {
+    const wallets = ['red','blue'].map(side=>{
+      const p = state[side];
+      const current = state.turn===side && !state.winner;
+      return `<div class="wallet ${side}" ${current?'aria-current="true"':''}>
+        ${trader(side)}<div><div class="purse">${townIcon('acorn')}<b>${p.cash}</b></div>
+          <div class="worth">${label('总分','zǒng fēn')} <b>${tour.score(state,side)}</b></div></div>
+        ${p.shield?`<span class="tc-pass" aria-label="一张免租券">${townIcon('shield')}</span>`:''}
+      </div>`;
+    }).join('');
+    const name = label(...townNames[state.turn]);
+    let prompt;
+    if (state.winner) prompt = status(false);
+    else if (state.phase==='walk') prompt = label('出发啦！','chū fā la');
+    else if (state.phase==='report') prompt = label('到站啦！','dào zhàn la');
+    else if (state.phase==='offer') prompt = label('要摆摊吗？','yào bǎi tān ma');
+    else if (busy) prompt = label('想一想','xiǎng yi xiǎng');
+    else if (selected!==null) prompt = label('要盖店吗？','yào gài diàn ma');
+    else if (state.lots.some((_,i)=>tour.canBuild(state,i))) prompt = label('点摊盖店','diǎn tān gài diàn');
+    else prompt = label('掷骰子出发','zhì tóu zi chū fā');
+    return {
+      wallets:`<div class="wallets">${wallets}</div>`,
+      prompt:`<div class="tc-prompt ${state.turn}">${state.winner?'':name}${prompt}</div>`,
+    };
+  }
+
+  function townNote() {
+    const a = state.last;
+    if (selected!==null) return label('收租 2 → 5','shōu zū');
+    if (state.phase==='walk') return label(`前进 ${state.dice} 格`,'qián jìn     gé');
+    if (state.phase==='offer') return label('摆摊收租 2','bǎi tān shōu zū');
+    if (!a || state.phase==='roll' && !state.built) return label('经过红旗 +5','jīng guò hóng qí');
+    const names = {
+      gate:['经过红旗','jīng guò hóng qí'], fair:['丰收节','fēng shōu jié'],
+      gift:['小礼物','xiǎo lǐ wù'], shield:['拿到免租券','ná dào miǎn zū quàn'],
+      free:['免租一次','miǎn zū yí cì'], rent:['付租金','fù zū jīn'],
+      save:['攒松果啦','zǎn sōng guǒ la'], visit:['回自己家','huí zì jǐ jiā'],
+      buy:['摆好摊啦','bǎi hǎo tān la'], build:['盖好店啦','gài hǎo diàn la'],
+      skip:['下次再来','xià cì zài lái'],
+    };
+    if (a.type==='rent' && !a.amount) return label('这次付 0 颗','zhè cì fù líng kē');
+    const num = a.type==='gate'?a.pass:a.amount;
+    return label(...names[a.type])+(num?`<b>${num>0?'+':''}${num}</b>`:'');
+  }
+
+  function parkToken(token,lot) {
+    token.dataset.stop = lot.dataset.lot;
+    token.style.left = lot.style.left;
+    token.style.top = lot.style.top;
+  }
+
+  function townPlace(i) {
+    return label(...streets[Math.floor(i/4)])+`<b>${i+1} / ${tour.places.length}</b>`;
+  }
+
+  // 转屏只改布局，棋子仍停在已经走到的格子，走子时地图固定。
+  function fitTown() {
+    if (game!=='town') return;
+    const field = app.querySelector('.board.town');
+    if (!field) return;
+    const {width,height} = field.getBoundingClientRect();
+    if (!width || !height) return;
+    const {cols,rows,cells,insetX,insetY} = tour.route(width,height);
+    field.classList.remove('tracking');
+    field.style.setProperty('--cw',`${100/cols}%`);
+    field.style.setProperty('--ch',`${100/rows}%`);
+    field.style.setProperty('--shore-x',`${insetX*100/cols}%`);
+    field.style.setProperty('--shore-y',`${insetY*100/rows}%`);
+    field.style.setProperty('--pitch',`${Math.min(width/cols,height/rows)}px`);
+    const lots = field.querySelectorAll('.tc-lot');
+    cells.forEach(({x,y,dir},i)=>{
+      const el = lots[i];
+      el.style.left = `${x*100/cols}%`;
+      el.style.top = `${y*100/rows}%`;
+      el.dataset.dir = dir;
+      el.classList.toggle('corner',cells[(i+cells.length-1)%cells.length].dir!==dir);
+    });
+    for (const token of field.querySelectorAll('.tc-token')) parkToken(token,lots[token.dataset.stop]);
+  }
+  const townResize = new ResizeObserver(fitTown);
+  townResize.observe(app);
+
+  function townBoard(busy,header,turn,tools) {
+    const cells = tour.places.map((key,i)=>{
+      const lot = state.lots[i], side = lot?.side;
+      const active = !busy && tour.canBuild(state,i);
+      const tag = active?'button':'div';
+      const cls = ['tc-lot',side||key,`street-${Math.floor(i/4)}`];
+      if (state.red.pos===i || state.blue.pos===i) cls.push('occupied');
+      if (selected===i) cls.push('chosen');
+      if (state.phase==='offer' && state[state.turn].pos===i) cls.push('vacant');
+      if (hint===i) cls.push('tc-guide');
+      const title = district[i]+(lot?`，${townNames[side][0]}的${lot.level===2?'商店':'小摊'}，租金${tour.rent[lot.level]}`:'')+(active?'，可以盖店':'');
+      const art = lot ? svg(Art.townShop(side,lot.level),'0 0 100 100','tc-shop') : townIcon(key);
+      const badge = lot ? `<strong>${tour.rent[lot.level]}</strong>` : key==='gate'?'<strong>+5</strong>':'';
+      return `<${tag} data-lot="${i}" aria-label="${title}" class="${cls.join(' ')}">
+        <span class="tc-pad">${art}${badge}${active?'<i class="tc-up">↑</i>':''}</span>
+        <i class="tc-way" aria-hidden="true"></i></${tag}>`;
+    }).join('');
+    const together = state.red.pos===state.blue.pos;
+    const kids = ['red','blue'].map(side=>`<div class="tc-token stopped ${side}${state.lots[state[side].pos]?' tenant':''}${together?' pair':''}" data-stop="${state[side].pos}"
+      aria-label="${townNames[side][0]}在${district[state[side].pos]}"><span>${trader(side)}</span></div>`).join('');
+    const last = state.last;
+    const pass = !state.winner && last?.pass && last.type!=='gate' && state.phase!=='roll';
+    const focus = selected ?? (Number.isInteger(hint)?hint:null) ?? (state.built && last?.type==='build'?last.at:state[state.turn].pos);
+    return `<div class="frame"><div class="board town" aria-label="环岛小镇，共 ${tour.places.length} 格" role="group" aria-busy="${busy}">
+      <div class="town-square"><div class="tc-inner">
+        <div class="tc-stage">${Art.townIsland()}
+          <div class="tc-round">
+            ${mode==='solo' ? `<span class="difficulty">${levels[level][0]}</span>` : label('第','dì')}
+            <span aria-label="第 ${state.round} 轮，共 ${state.limit} 轮">${state.round} / ${state.limit}</span> ${label('轮','lún')}
+          </div>
+        </div>
+        ${header}${turn.wallets}
+        <div class="tc-place">${townPlace(focus)}</div>
+        <div class="turn town-turn" role="status">
+          ${turn.prompt}
+          <div class="tc-log">
+            ${pass?`<span class="tc-gate">${townIcon('gate')}+5</span>`:''}
+            ${state.dice?`<span class="roll-value" aria-label="${state.dice} 点">${dieFace(state.dice)}</span>`:''}
+            <div class="tc-note">${townNote()}</div>
+          </div>
+        </div>
+        ${tools}
+      </div></div>${cells}${kids}</div></div>`;
+  }
+
+  function townActions(busy) {
+    if (busy) {
+      if (state.phase==='report') {
+        const a = state.last;
+        const pay = a.type==='rent' && a.amount<0;
+        const to = state.turn==='red'?'blue':'red';
+        const receipt = pay ? trader(state.turn)+townIcon('acorn')+(-a.amount)+' ➜ '+trader(to) :
+          trader(state.turn)+townIcon('acorn')+state[state.turn].cash;
+        return `<div class="town-event tc-receipt">${receipt}</div>`;
+      }
+      return `<div class="town-event">${state.phase==='walk'?label('走一走','zǒu yi zǒu'):label('小兔的回合','xiǎo tù de huí hé')}</div>`;
+    }
+    const choice = (name,text,cls='')=>action(name,text,cls+(hint===name?' tc-guide':''));
+    const advice = hasHint() && (state.phase==='offer' || state.lots.some((_,i)=>tour.canBuild(state,i))) ?
+      `<button class="round tc-tip" data-action="hint" aria-label="看提示">${icon('hint')}</button>` : '';
+    const cost = townIcon('acorn')+tour.price;
+    if (state.phase==='offer') return choice('skip',label('不买','bù mǎi'))+
+      choice('buy',label('买地','mǎi dì')+cost,'primary')+advice;
+    if (selected!==null) return choice('back',label('取消','qǔ xiāo'))+
+      choice('build',label('盖店','gài diàn')+cost,'primary');
+    return choice('roll',cube(5)+label('掷骰子','zhì tóu zi'),'primary')+advice;
+  }
+
+  function townWalk(animate) {
+    const side = state.turn, start = state[side].pos, n = state.dice;
+    const field = app.querySelector('.board.town');
+    const arrive = () => {
+      if (tour.land(state)) play(true);
+    };
+    if (!animate || lowMotion.matches) {
+      playSound('select');
+      timer = setTimeout(arrive,animate?280:0);
+      return;
+    }
+    const computer = mode==='solo' && side==='blue';
+    const duration = computer?510:780, step = computer?232:285;
+    const token = field.querySelector('.tc-token.'+side);
+    field.style.setProperty('--hop',step+'ms');
+    field.classList.add('tc-rolling');
+    field.querySelector('.tc-note').innerHTML = label('转呀转','zhuàn ya zhuàn');
+    field.insertAdjacentHTML('beforeend',`<span class="roll-stage" style="--roll-time:${duration}ms">${cube(n)}</span>`);
+    playSound('roll');
+    let count = 0;
+    function hop() {
+      if (count===n) return arrive();
+      const i = tour.advance(start,++count);
+      const prev = field.querySelector('.underfoot');
+      prev?.classList.remove('underfoot');
+      const lot = field.querySelector(`[data-lot="${i}"]`);
+      lot.classList.add('underfoot');
+      const meet = state[side==='red'?'blue':'red'].pos===i;
+      field.querySelectorAll('.tc-token').forEach(el=>el.classList.toggle('pair',meet));
+      field.classList.add('tracking');
+      parkToken(token,lot);
+      field.querySelector('.tc-place').innerHTML = townPlace(i);
+      token.classList.remove('trotting');
+      void token.offsetWidth;
+      token.classList.add('trotting');
+      playSound('trot',side==='blue');
+      timer = setTimeout(hop,step);
+    }
+    timer = setTimeout(()=>{
+      field.querySelector('.roll-stage').remove();
+      field.classList.remove('tc-rolling');
+      field.querySelector('.tc-note').innerHTML = townNote();
+      field.querySelectorAll('.tc-token').forEach(el=>el.classList.remove('pair'));
+      const old = field.querySelector(`[data-lot="${start}"]`);
+      if (state[side==='red'?'blue':'red'].pos!==start) old.classList.remove('occupied');
+      token.classList.remove('tenant','stopped');
+      token.classList.add('running');
+      hop();
+    },duration+166);
+  }
+
+  function townEffect() {
+    const {type,amount,side,at} = state.last;
+    const field = app.querySelector('.board.town');
+    const pad = field.querySelector(`[data-lot="${at}"]`);
+    const parcel = ['shield','gift','fair','free'].includes(type);
+    const build = type==='build'||type==='buy';
+    if (build) playSound('build');
+    else if (parcel) playSound('parcel');
+    else if (amount || type==='gate') playSound('market',amount<0);
+    else playSound('move');
+    if (lowMotion.matches) return;
+    if (build) pad.classList.add('construct');
+    if (parcel) pad.classList.add('tc-open');
+    if (amount || state.last.pass) app.querySelector('.wallet.'+side).classList.add('counting');
+    if (type==='rent') app.querySelector('.wallet:not(.'+side+')').classList.add('counting');
+    if (build || parcel || amount || type==='gate') {
+      const art = type==='free'||type==='shield'?'shield':'acorn';
+      const count = art==='shield'?1:5;
+      field.insertAdjacentHTML('beforeend',`<span class="tc-shower">${Array.from({length:count},(_,i)=>
+        `<i style="--x:${(i-(count-1)/2)*86}%;--wait:${i*58}ms">${townIcon(art)}</i>`).join('')}</span>`);
+    }
+  }
+
+  function runTown(busy,moved) {
+    if (state.phase==='walk') return townWalk(moved);
+    if (moved) townEffect();
+    if (state.phase==='report') {
+      const short = ['skip','save'].includes(state.last.type);
+      timer = setTimeout(()=>{ if (tour.finish(state)) play(); },short?730:1360);
+    } else if (busy) {
+      timer = setTimeout(()=>{
+        const choice = tour.pick(state,level);
+        townMove(choice.action,choice.at);
+      },state.phase==='offer'||state.built?880:540);
+    }
+  }
+
+  function townMove(cmd,at) {
+    if (cmd==='hint') {
+      const suggestion = tour.pick(state,'hard');
+      hint = suggestion.at ?? suggestion.action;
+      playSound('select');
+      return play();
+    }
+    hint = null;
+    if (cmd==='back' || (!cmd && tour.canBuild(state,at))) {
+      selected = cmd==='back'||selected===at?null:at;
+      playSound('select');
+      return play();
+    }
+    const changed = cmd==='roll'?tour.roll(state):cmd==='build'?tour.build(state,at??selected):
+      (cmd==='skip'||cmd==='buy') && tour.offer(state,cmd==='buy');
+    if (!changed) return;
+    selected = null;
+    play(true);
+  }
+
+  function townResult() {
+    return `<div class="town-total" aria-label="最终总分">${trader('red')}${tour.score(state,'red')}
+      <span>∶</span>${tour.score(state,'blue')}${trader('blue')}</div>`;
+  }
+
   function wildBoards() {
     const beach = game==='crab';
     return `<div class="modes sizes" role="group" aria-label="棋盘大小">
@@ -270,7 +574,7 @@
   }
 
   function hideLevels() {
-    return mode === 'local' && ['flight','reversi','halma','ice','crab','mushroom'].includes(game);
+    return mode === 'local' && ['flight','reversi','halma','ice','crab','mushroom','town'].includes(game);
   }
 
   function setup() {
@@ -296,12 +600,13 @@
       </div>
       ${game === 'reversi' ? boardSizes() : game === 'halma' ? frogSizes() : game === 'ice' ? iceSizes() : ''}
       ${game in wildSizes ? wildBoards() : ''}
+      ${game==='town' ? tourLengths() : ''}
       <div class="level-group" ${hideLevels() ? 'hidden' : ''}>
         <h3>${label('选择难度','xuǎn zé nán dù')}</h3>
         <div class="levels" role="group" aria-label="难度">${choices}</div>
       </div>
       ${action('start', icon('play') + label('开始对局','kāi shǐ duì jú'), 'primary')}
-    </div>`, extended ? `setup sky-setup pond-setup ${game}-setup` : game === 'reversi' ? 'setup sky-setup' : 'setup');
+    </div>`, extended ? `setup sky-setup pond-setup ${game}-setup` : game === 'reversi' || game === 'town' ? 'setup sky-setup' : 'setup');
   }
 
   function help() {
@@ -1236,33 +1541,39 @@
     travelling = false;
     const finished = state.winner !== null;
     flipping = moved && game === 'reversi' && !lowMotion.matches;
-    const busy = flipping || (!finished && mode === 'solo' && state.turn !== Games.human[game]);
+    const busy = flipping || (game==='town' && ['walk','report'].includes(state.phase)) || (!finished && mode === 'solo' && state.turn !== Games.human[game]);
     const entry = games[game];
     let controls;
     if (finished && !flipping) controls = action('result',label('看结果','kàn jié guǒ'),'primary');
+    else if (game==='town') controls = townActions(busy);
     else if (game === 'flight') controls = flightActions(busy);
     else if (game === 'ice') controls = iceActions(busy);
     else controls = hasHint() ? action('hint',icon('hint') + label('看提示','kàn tí shì'),'hint') : '';
     const side = flipping ? state.board[state.last] : state.winner ?? state.turn;
     const color = teams[side] || { b:game === 'jungle' ? '#2784ed' : '#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
     const portrait = game === 'jungle' && selected !== null ? Art.animal(state.board[selected][1], 'avatar') : avatar(game);
-    app.innerHTML = `<section class="match ${game}" data-turn="${side}">
-      <header>${control('leave','home','返回选棋')}
-        <h1>${label(entry.name,entry.pinyin)}</h1>${volume()}</header>
-      ${game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn(busy) : game === 'halma' ? pondTurn(busy) :
-        game === 'reversi' ? skyTurn(busy,side) : `<div class="turn" role="status">${portrait}
-        <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
-      </div>`}
-      ${board(busy)}
-      <div class="tools">
-        <div class="actions ${busy && !finished ? 'busy' : ''}">${controls}</div>
-        <div class="utility">
-          ${action('rules',icon('rules') + label('怎么玩','zěn me wán'))}
-          ${action('reset',icon('replay') + label('重新来','chóng xīn lái'))}
-        </div>
+    const badge = mode==='solo' && game!=='town' ?
+      `<span class="difficulty ${level}">${label(...extendedLevels[level])}</span>` : '';
+    const header = `<header>${control('leave','home','返回选棋')}
+      <div class="match-title"><h1>${label(entry.name,entry.pinyin)}</h1>${badge}</div>${volume()}</header>`;
+    const tools = `<div class="tools">
+      <div class="actions ${busy && !finished ? 'busy' : ''}">${controls}</div>
+      <div class="utility">
+        ${action('rules',icon('rules') + label('怎么玩','zěn me wán'))}
+        ${action('reset',icon('replay') + label('重新来','chóng xīn lái'))}
       </div>
+    </div>`;
+    const turn = game==='town' ? townTurn(busy) : game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn(busy) :
+      game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) :
+      `<div class="turn" role="status">${portrait}
+        <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
+      </div>`;
+    app.innerHTML = `<section class="match ${game}" data-turn="${side}">
+      ${game==='town' ? townBoard(busy,header,turn,tools) : header+turn+board(busy)+tools}
     </section>`;
+    if (game==='town') fitTown();
     if (busy) app.querySelector('.hint')?.setAttribute('disabled','');
+    if (game==='town' && !finished) return runTown(busy,moved);
     if (flipping) return flipCoins();
     const captured = moved && state.captured;
     const leap = moved && game === 'jungle' && isLeap(...state.last);
@@ -1283,7 +1594,7 @@
     if (hideLevels()) level = 'easy';
     placing = false;
     const size = game === 'reversi' ? skySize : game === 'halma' ? frogSize : game === 'ice' ? rinkSize : wildSizes[game];
-    state = Games[game].start(size);
+    state = Games[game].start(game==='town'?townLimit:size);
     selected = hint = null;
     message = '';
     play();
@@ -1584,6 +1895,7 @@
       if (game === 'flight') caption = label('四架飞机都到家啦！','sì jià fēi jī dōu dào jiā la');
       if (game === 'halma') caption = label('呱呱，全队过河啦！','guā guā, quán duì guò hé la');
       if (game === 'ice') caption = label('冲线啦！金鱼奖章送给你！','chōng xiàn la, jīn yú jiǎng zhāng sòng gěi nǐ');
+      if (game === 'town') caption = label('金松果奖杯送给你！','jīn sōng guǒ jiǎng bēi sòng gěi nǐ');
       if (game === 'crab') caption = label('贝壳送来星星珍珠！','bèi ké sòng lái xīng xing zhēn zhū');
       if (game === 'mushroom') caption = label('蘑菇王长出来啦！','mó gu wáng zhǎng chū lái la');
       if (game === 'jungle') caption = label(...Art.animals[rank]) + label('戴上皇冠啦！','dài shàng huáng guān la');
@@ -1605,6 +1917,7 @@
       <div class="result-text">
         <h2 id="dialog-title">${title}</h2>
         ${game === 'reversi' && state.board ? skyResult() : ''}
+        ${game==='town' && state.lots ? townResult() : ''}
         <p>${caption}</p>
         <div class="options">
           ${action('home',icon('home') + label('选棋','xuǎn qí'))}
@@ -1651,17 +1964,18 @@
       playSound('enter');
       return setup();
     }
-    if (data.level || data.mode || data.size || data.frogs || data.rink || data.wild) {
+    if (data.level || data.mode || data.size || data.frogs || data.rink || data.wild || data.length) {
+      if (data.length) townLimit = Number(data.length);
       if (data.wild) wildSizes[game] = Number(data.wild);
       if (data.rink) rinkSize = Number(data.rink);
       if (data.frogs) frogSize = Number(data.frogs);
       if (data.size) skySize = Number(data.size);
       mode = data.mode || mode;
       level = data.level || level;
-      dialog.querySelectorAll('[data-mode],[data-level],[data-size],[data-frogs],[data-rink],[data-wild]').forEach(option => {
+      dialog.querySelectorAll('[data-mode],[data-level],[data-size],[data-frogs],[data-rink],[data-wild],[data-length]').forEach(option => {
         const pressed = option.dataset.mode === mode || option.dataset.level === level ||
           Number(option.dataset.size) === skySize || Number(option.dataset.frogs) === frogSize ||
-          Number(option.dataset.rink) === rinkSize || Number(option.dataset.wild) === wildSizes[game];
+          Number(option.dataset.length) === townLimit || Number(option.dataset.rink) === rinkSize || Number(option.dataset.wild) === wildSizes[game];
         option.setAttribute('aria-pressed',String(pressed));
       });
       dialog.querySelector('.level-group').hidden = hideLevels();
@@ -1679,6 +1993,7 @@
       case 'result': return showResult();
     }
     if (!state || flipping || travelling || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
+    if (game==='town') return townMove(data.action,data.lot===undefined?null:Number(data.lot));
     if (data.action === 'frost') {
       placing = !placing && selected === null;
       hint = selected = null;
@@ -1694,6 +2009,6 @@
   });
 
   document.querySelector('#landscape').innerHTML = Art.skyKit() + Art.frogKit() + Art.iceKit() +
-    Art.wildKit() + Art.skyWorld() + Art.lilyPond() + Art.iceWorld() + Art.wildWorld('crab') + Art.wildWorld('mushroom') + Art.landscape();
+    Art.wildKit() + Art.townKit() + Art.skyWorld() + Art.lilyPond() + Art.iceWorld() + Art.wildWorld('crab') + Art.wildWorld('mushroom') + Art.landscape();
   home();
 })();

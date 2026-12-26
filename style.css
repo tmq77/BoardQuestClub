@@ -38,7 +38,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .meadow { width:100%; height:min(53%,42vw); bottom:0 }
 .leaves { width:clamp(120px,18%,340px); top:0; z-index:1 }
 .leaves:last-child { right:0; transform:scaleX(-1) }
-/* 九款棋共用一页，竖屏时把名字放在伙伴下方。 */
+/* 十款棋共用一页，竖屏时把名字放在伙伴下方。 */
 .camp {
   min-height:100vh; min-height:100svh; display:flex; flex-direction:column;
   justify-content:center; align-items:center; gap:3vh;
@@ -126,6 +126,33 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   .sound-control .round { width:44px; font-size:16px }
 }
 
+/* 十款棋。横屏五列，竖屏把环岛旅行做成一张长票。 */
+.town { --accent:#f59322; --dark:#bf5817; --top:#63d4ff; --bottom:#ffe995 }
+.tile.town .scene-back { opacity:.7 }
+@media (orientation:landscape) {
+  .camp h1 { width:min(41vw,59svh,530px) }
+  .tiles { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3.5svh 1.6vw; width:min(94%,186svh,1460px) }
+  .tile { flex-direction:column; height:min(30svh,23vw,286px); --radius:min(3vw,4svh,35px) }
+  .tile .scene { flex:1; width:100%; min-height:0; border-radius:calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 15% 15% / calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 9% 9% }
+  .tile .caption,.tile:is(.reversi,.ice,.mushroom,.town) .caption { justify-content:center; font-size:min(2.68vw,4.18svh,35px); flex:none; padding:3% 0 6% }
+  .tile .caption .go { display:none }
+  .tile .caption rt { font-size:.47em }
+}
+@media (orientation:portrait) {
+  .camp { gap:2svh; padding-bottom:max(2svh,var(--safe-bottom)) }
+  .camp h1 { width:min(69vw,34svh,484px,calc(96vw - 96px)) }
+  .tiles { row-gap:clamp(10px,2svh,22px) }
+  .tile { height:min(18.7svh,47vw,262px) }
+  .tile.town { grid-column:1/-1; flex-direction:row; height:min(10.6svh,21vw,140px); --radius:min(5vw,3.7svh,34px) }
+  .tile.town .scene { width:33%; flex:none; height:100%; border-radius:calc(var(--radius) - var(--rim)) 28% 28% calc(var(--radius) - var(--rim)) }
+  .tile.town .caption { flex:1; padding:0 5%; justify-content:space-between; font-size:min(6vw,3.8svh,38px) }
+  .tile.town .go { display:grid }
+}
+@media (orientation:portrait) and (max-height:605px) {
+  .camp { padding-top:8px; gap:1.5svh }
+  .tile .caption { padding:4% 0 6% }
+}
+
 /* Match layout */
 .match {
   --size:min(95vw,60vh,620px);
@@ -142,6 +169,18 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 }
 .match header { grid-area:header; display:flex; width:min(95vw,700px); align-items:center; justify-content:space-between }
 .match h1 { font-size:clamp(23px,3.8vh,36px); text-shadow:1px 2px white }
+.match-title { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px clamp(7px,1.2vw,15px) }
+.match-title .difficulty {
+  padding:.18em .68em .24em; border:2px solid #fffef3; border-radius:2em;
+  background:#c9f8c4; color:#165937; font-size:clamp(14px,2svh,19px); line-height:1;
+  box-shadow:0 2px 0 #3c412640,inset 0 2px #ffffff70;
+}
+.match-title .normal { background:#ffe39a; color:#80400a }
+.match-title :is(.hard,.master,.expert) { background:#eadaff; color:#573294 }
+@media (orientation:landscape) and (max-width:740px) {
+  .match-title .difficulty { font-size:13px; padding:.16em .44em }
+  .match-title .difficulty rt { display:none }
+}
 .turn { grid-area:turn; display:flex; align-items:center; justify-content:center; gap:14px }
 .turn .avatar { width:clamp(59px,9vh,98px) }
 .bubble {
@@ -1829,7 +1868,11 @@ body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filte
   display:grid; place-items:center; position:absolute; width:var(--pitch); aspect-ratio:1; translate:-50% -50%;
   border-radius:17%; transition:none; isolation:isolate;
 }
-.crab .wild-cell { aspect-ratio:1/.866; border-radius:40% }
+.crab .wild-cell {
+  --hex-height:.866; aspect-ratio:1/var(--hex-height); border-radius:40%;
+  /* 用格宽计算居中偏移，避免 translate 把沙地和螃蟹锁在同一个层叠上下文。 */
+  translate:none; margin:calc(var(--pitch)*var(--hex-height)*-.5) 0 0 calc(var(--pitch)*-.5);
+}
 .wild-cell:active:not(:disabled) { transform:none }
 .sand-tile { position:absolute; width:100%; top:50%; translate:0 -50%; left:0; filter:drop-shadow(0 2px 1px #93432042) }
 .wild-cell:nth-child(3n) .sand-tile { --beach:#ffeaac }
@@ -1946,17 +1989,17 @@ body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filte
 }
 
 /* 蟹队起步，后脚先发力，队伍一起横移，最后一只遇到海面才翻身落水。 */
-.wild-board .wild-cell.scuttle { z-index:4 }
-.scuttle .wild-token { animation:crab-run var(--run) linear both }
+/* 整队共用棋盘的层级，只抬起棋子。选中格和推挤目标的沙地也留在底层。 */
+.crab.in-motion .wild-cell { isolation:auto; z-index:auto }
+.scuttle .wild-token { z-index:4; animation:crab-run var(--run) linear both }
 .scuttle .crab-feet { transform-origin:25px 66px; animation:little-steps .105s linear 4 alternate }
 .scuttle .claw-arm { animation:nip .16s ease-in-out 3 alternate }
 .scuttle .wild-body { animation:crab-lean var(--run) ease-in-out both }
 .bumped .wild-body { animation-name:crab-knock }
-.wild-board .dives { z-index:5 }
-.dives .wild-token { animation-name:crab-in-surf }
+.dives .wild-token { z-index:5; animation-name:crab-in-surf }
 .dives .wild-body { transform-origin:center; animation:crab-dive var(--run) linear both }
 .dives .wild-token:before { animation:shadow-dip var(--run) linear both }
-.sea-foam { position:absolute; width:100%; aspect-ratio:1; translate:calc(var(--sx)*.62) calc(var(--sy)*.54) }
+.sea-foam { z-index:6; position:absolute; width:100%; aspect-ratio:1; translate:calc(var(--sx)*.62) calc(var(--sy)*.54) }
 .sea-foam svg { width:100%; height:100% }
 .spritz { animation:ocean-spray .39s ease-out calc(var(--run)*.8) both }
 .surf-ring { animation:ocean-ring .42s ease-out calc(var(--run)*.78) both }
@@ -2078,6 +2121,351 @@ body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filte
 @keyframes gold-leaves { from { transform:translateY(-86px) rotate(-26deg) } 58% { transform:translateY(3px) rotate(6deg) } 77% { transform:translateY(-8px) rotate(-5deg) } }
 @keyframes dance-bud { 24% { transform:translateY(-17px) rotate(-9deg) } 58% { transform:scale(1.07,.92) } 82% { transform:translateY(-9px) rotate(6deg) } }
 @keyframes lamp-glow { from { transform:scale(.1) translateY(30px); opacity:.1 } to { transform:scale(1.24) translateY(-4px); opacity:1 } }
+
+/* 环岛路线铺在四周，中间留给风车、计分牌和操作。 */
+body:has(.match.town) #landscape { background:linear-gradient(#8ae3ff,#2ebfac) }
+body:has(.match.town) #landscape > :is(.sky,.meadow,.leaves) { display:none }
+.match.town {
+  --size:min(100vw,100svh,850px); --rim:clamp(4px,min(1.1vw,1.05svh),12px);
+  display:block; height:100vh; height:100svh; min-height:0; margin:auto;
+  padding:max(env(safe-area-inset-top),var(--rim)) max(env(safe-area-inset-right),var(--rim))
+    max(env(safe-area-inset-bottom),calc(var(--rim) + 7px)) max(env(safe-area-inset-left),var(--rim));
+}
+.match.town .frame {
+  width:100%; height:100%; padding:var(--rim);
+  border-radius:calc(var(--rim)*4); background:linear-gradient(145deg,#ffe488,#e18b42);
+  border-color:#a05c33; box-shadow:inset 0 3px #fff8b0,0 4px #ad5926,0 7px #76402b;
+}
+.board.town {
+  --u:calc(var(--pitch) / 20); height:100%; aspect-ratio:auto; isolation:isolate;
+  background:linear-gradient(155deg,#58d8ec,#29c6ca 48%,#30abda);
+  border-radius:calc(var(--rim)*3); box-shadow:inset 0 1px 4px #8d4116,0 2px #ffbf4e;
+}
+.town-square {
+  position:absolute; inset:calc(var(--shore-y) + var(--u)) calc(var(--shore-x) + var(--u));
+  container:town / size; isolation:isolate; overflow:hidden;
+  border-radius:calc(3.7*var(--u)); background:linear-gradient(#76d6ff,#cbf6ff 45%,#41d6db 60%);
+  box-shadow:0 0 0 2px #915226;
+}
+.town-square:after { content:""; position:absolute; inset:0; box-shadow:inset 0 3px 7px #7247256e; border-radius:inherit; pointer-events:none }
+.tc-inner {
+  --height:clamp(46px,8cqh,72px);
+  display:grid; height:100%; width:100%; align-items:center; justify-items:center;
+  grid-template-areas:"header" "scores" "scene" "message" "tools";
+  grid-template-columns:100%; grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  padding:clamp(8px,2.4cqmin,18px) clamp(5px,3cqw,22px) clamp(11px,3cqmin,23px);
+  gap:clamp(9px,1.8cqh,19px) 0;
+}
+.tc-stage { grid-area:scene; width:100%; height:100%; position:relative; min-height:0 }
+.tc-log { position:relative; grid-area:scene; place-self:stretch; pointer-events:none }
+.tc-place {
+  grid-area:header; display:flex; align-items:center; gap:.4em; white-space:nowrap; color:#80441a;
+  font-size:clamp(16px,5.6cqmin,29px); text-shadow:0 2px #fff,1px -1px #fff,-1px 0 #fff;
+}
+.tc-place b {
+  color:#fff; background:#076e8d; padding:.22em .49em; border-radius:1em;
+  font-size:max(11px,.7em); font-variant-numeric:tabular-nums; text-shadow:none;
+}
+.town-island { position:absolute; inset:0; width:100%; height:100%; z-index:-1; overflow:visible }
+.town header { width:100%; max-width:543px }
+.town h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.town .round { width:clamp(40px,9cqmin,57px); font-size:clamp(15px,3.7cqmin,21px); flex:none }
+.town-turn { display:contents }
+.wallets { grid-area:scores; display:flex; justify-content:space-between; width:97%; gap:4%; max-width:538px }
+.wallet {
+  --rim:#ee6957; --shade:#ba5336; --hue:#ffcfb8;
+  display:flex; align-items:center; justify-content:space-evenly; padding:3px 2px; position:relative;
+  flex:1; min-width:0; border:2px solid var(--rim); border-radius:clamp(14px,5.2cqmin,25px); color:#953526;
+  background:linear-gradient(110deg,var(--hue),#fffbe8 70%); box-shadow:0 4px var(--shade),inset 0 3px #fff9;
+}
+.wallet.blue { --rim:#4599ed; --shade:#3272c0; --hue:#94e1ff; color:#16468d }
+.wallet[aria-current] { box-shadow:0 0 0 3px #ffef69,0 4px var(--shade),inset 0 3px #fff9 }
+.wallet .tc-face { width:min(46%,16cqmin,96px); margin:-5px 0; filter:drop-shadow(0 2px 0 #8e4b2438) }
+.wallet b { font-weight:1000; font-variant-numeric:tabular-nums }
+.purse,.worth,.tc-prompt,.tc-note,.tc-round,.town-total,.tc-gate { display:flex; align-items:center; justify-content:center; gap:.23em; white-space:nowrap }
+.purse { font-size:clamp(16px,6cqmin,32px); line-height:1.1 }
+.tc-icon { width:1.24em }
+.worth { font-size:clamp(11px,3.7cqmin,18px); gap:.27em }
+.worth b { font-size:1.2em }
+.worth rt { font-size:.59em }
+.tc-pass { width:28%; max-width:42px; position:absolute; bottom:-10%; left:-2% }
+.tc-pass svg { width:100% }
+.tc-prompt,.town-event {
+  display:flex; align-items:center; justify-content:center; gap:.22em;
+  color:#663c20; background:#fffdf0; padding:.29em .72em; border-radius:22px;
+  box-shadow:0 3px 0 #27728e50; font-size:clamp(13px,4.55cqmin,23px);
+}
+.tc-prompt { grid-area:message }
+.tc-prompt.red ruby:first-child { color:#bc3222 }
+.tc-prompt.blue ruby:first-child { color:#0355a7 }
+.town .tools { gap:clamp(10px,2cqh,20px) }
+.town .utility { gap:clamp(7px,2cqmin,15px) }
+.town .utility .action { font-size:clamp(14px,3.8cqmin,21px); min-height:clamp(41px,10cqmin,58px); padding:.26em .6em }
+.town .actions { min-height:var(--height); gap:clamp(6px,2.3cqmin,16px) }
+.town .actions .action { min-height:var(--height); padding:.28em .62em; gap:.18em; min-width:0; font-size:clamp(15px,4.9cqmin,26px) }
+.town .actions [data-action=roll] { min-width:7.7em; gap:.6em }
+.town .actions [data-action=roll] .die-view { filter:drop-shadow(0 3px 1px #a4582a55) }
+.tc-tip { color:#894c21 }
+.town-event { font-size:clamp(15px,4.9cqmin,25px); min-height:var(--height); min-width:8.3em }
+.town-total { font-size:24px; font-weight:1000; font-variant-numeric:tabular-nums; margin-block:5px }
+.town-event.tc-receipt { padding:0 .55em; gap:.28em }
+.tc-receipt .tc-face { width:calc(var(--height)*.89) }
+.town-total .tc-face { width:40px }
+@media (orientation:landscape) and (max-height:550px) {
+  .result [data-scene=town] .round { left:7px; right:auto; top:7px }
+}
+.tc-round,.tc-note,.town-square .roll-value,.tc-gate {
+  position:absolute; color:#79431f; border:2px solid #d77e29;
+  background:linear-gradient(#fffff8,#fff4c6); border-radius:.9em;
+  box-shadow:0 3px #a85a1c,0 6px #78391536;
+  font-size:clamp(13px,4.25cqmin,23px); line-height:1.08; font-weight:1000;
+}
+.tc-round,.tc-note { left:50%; transform:translateX(-50%); padding:.23em .6em .29em }
+.tc-round { top:1%; gap:.36em; color:#2b5930; border-color:#fff; background:#faffdd; box-shadow:0 3px #398c95; font-variant-numeric:tabular-nums }
+.tc-round rt,.tc-note rt { font-size:max(7px,.46em) }
+.tc-round .difficulty { color:#165684; font-size:.94em }
+.tc-note { bottom:1%; font-size:clamp(14px,4.8cqmin,26px); padding:.26em .54em .31em; gap:.14em }
+.town-square .roll-value { --die-size:clamp(25px,10cqmin,55px); right:4%; top:39%; border:none }
+.tc-rolling .roll-value { display:none }
+.tc-gate { left:3%; top:40%; color:#8a4706; font-size:clamp(12px,3.7cqmin,23px); padding:.12em .22em; gap:0 }
+@container town (min-aspect-ratio:4/5) and (min-width:320px) {
+  .tc-inner {
+    grid-template-areas:"scene header" "scene scores" "scene message" "scene tools";
+    grid-template-columns:minmax(0,1fr) min(49%,535px);
+    grid-template-rows:auto auto auto auto;
+    padding:3cqmin 3.7cqmin 4cqmin; gap:0 2.6cqmin;
+    --height:clamp(44px,13cqh,76px);
+  }
+  .tc-place { font-size:clamp(14px,min(3.4cqw,5cqh),27px) }
+  .tc-round { top:4.1% }
+  .tc-note { bottom:5% }
+  .wallet .tc-face { width:min(43%,17cqh,92px) }
+  .town .tools { gap:clamp(11px,3.5cqh,26px) }
+  .tc-prompt { font-size:clamp(14px,min(4.6cqmin,2.8cqw),24px) }
+  .town .actions .action { font-size:clamp(15px,min(5cqh,3cqw),26px) }
+  .town .utility .action { font-size:clamp(13px,3.8cqmin,22px) }
+}
+@container town (max-aspect-ratio:4/5) and (min-height:399px) and (max-height:555px) {
+  .tc-inner { gap:9px; padding-block:7px 12px; --height:46px }
+  .town .wallet .tc-face { width:min(41%,13cqmin,49px) }
+  .town .round { width:41px }
+  .town .tools { gap:10px }
+  .town .utility .action { min-height:40px }
+  .town .purse { font-size:18px }
+  .town .worth { font-size:12px }
+}
+@container town (max-height:272px) and (min-aspect-ratio:11/10) {
+  .tc-inner { padding:6px 2.3cqmin 10px; grid-template-columns:minmax(0,1fr) max(49%,196px); gap:0 3cqmin; grid-template-areas:"scene scores" "scene message" "scene tools"; grid-template-rows:auto auto auto }
+  .town header { grid-area:scene; align-self:start; z-index:1; pointer-events:none }
+  .town header button { pointer-events:auto }
+  .town .tools { gap:9px }
+  .town .wallet { padding:1px 3px }
+  .tc-round { top:1%; padding-inline:.33em }
+  .town .actions .action { padding:.2em .55em }
+  .tc-prompt { padding:.15em .55em }
+  .town .utility .action { min-height:39px }
+}
+@container town (max-width:245px), town (max-height:264px), town (min-aspect-ratio:4/5) and (max-width:515px) {
+  .town .utility .icon { display:none }
+  .town .actions .action { font-size:14px; padding:.21em .33em }
+  .town .actions [data-action=roll] { min-width:7.3em }
+  .town .wallet .tc-face { width:39% }
+  .town .wallet { padding-inline:1px }
+  .town .worth { font-size:10px }
+  .town .purse { font-size:15px }
+  .tc-prompt { font-size:13px; padding:.18em .4em }
+  .town .round { width:38px }
+  .tc-round { font-size:12px; padding-inline:.32em }
+  .town .utility .action { padding-inline:.44em }
+  .tc-note { font-size:13px }
+}
+@container town (max-width:319px) and (max-height:398px), town (max-height:398px) and (max-aspect-ratio:4/5) {
+  .tc-inner { gap:8px; padding-block:7px 10px; --height:42px }
+  .town .wallet .tc-face { width:min(37%,40px) }
+  .town .tools { gap:8px }
+  .town .utility .action { min-height:37px; font-size:13px }
+  .town .round { width:38px }
+  .tc-round { font-size:12px; padding:.1em .46em }
+}
+@container town (min-width:320px) and (max-width:515px) and (min-aspect-ratio:4/5) {
+  .tc-inner { grid-template-columns:minmax(0,1fr) max(49%,184px); padding-inline:7px; column-gap:8px; --height:44px }
+  .town .tools { gap:10px }
+  .town .wallet .tc-face { width:min(38%,54px) }
+  .town .utility .action { min-height:39px }
+  .tc-log .roll-value { top:27% }
+  .tc-log .tc-gate { top:29% }
+}
+@container town (max-width:415px) and (max-height:272px) and (min-aspect-ratio:11/10) {
+  .tc-round { top:8px; height:23px }
+  .tc-round ruby { display:none }
+}
+@container town (max-width:220px) {
+  .tc-inner { padding-inline:4px }
+  .town .actions,.town .utility { gap:5px }
+  .town .utility .action { padding-inline:.32em }
+  .town .round { width:38px }
+  .town .actions .action { padding-inline:.26em }
+}
+@container town (max-width:319px) and (max-height:459px) {
+  .tc-inner { grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-areas:"header" "scores" "scene" "tools" }
+  .town .tc-prompt { display:none }
+  .tc-round { height:24px }
+  .tc-stage .town-island { height:95%; top:5% }
+  .tc-note { bottom:2%; padding-block:.15em }
+}
+@container town (max-height:204px) and (min-aspect-ratio:11/10) {
+  .tc-inner { --height:40px; padding-block:4px 8px }
+  .town .tools { gap:7px }
+  .town .utility .action { min-height:36px; padding-block:1px }
+  .tc-prompt { margin:4px 0 2px; padding-block:0 }
+}
+@container town (max-width:250px), town (min-aspect-ratio:4/5) and (max-width:590px) {
+  .tc-place { flex-direction:column; gap:1px; font-size:14px }
+  .tc-place rt { font-size:8px }
+}
+@container town (max-height:272px) and (min-aspect-ratio:11/10) {
+  .tc-place { grid-area:scene; align-self:start; flex-direction:column; gap:2px; font-size:14px }
+  .town .tc-round { top:30%; left:4%; transform:none }
+  .tc-log .tc-gate { top:53% }
+  .tc-log .roll-value { top:50% }
+}
+@container town (min-width:320px) and (max-width:336px) and (max-height:272px) {
+  .tc-inner { grid-template-columns:minmax(0,1fr) 174px; column-gap:5px }
+  .tc-place { font-size:13px }
+}
+/* 小屏把两枚工具按钮和返回、声音排在一行，不覆盖道路。 */
+@container town (max-width:319px) and (max-height:280px) {
+  .tc-inner {
+    grid-template-areas:"header" "scores" "scene" "actions";
+    grid-template-columns:100%; grid-template-rows:auto auto minmax(0,1fr) auto;
+    padding:4px 5px 9px; gap:6px; --height:min(20cqw,clamp(38px,20cqh,45px));
+  }
+  .town header { grid-area:header; width:100%; align-self:center }
+  .town .tools { display:contents }
+  .town .utility { grid-area:header; gap:clamp(6px,4cqw,12px); z-index:2 }
+  .town .utility .action,.town .round {
+    width:var(--height); min-height:var(--height); padding:0; border-radius:50%; font-size:15px;
+  }
+  .town .utility .icon { display:block }
+  .town .utility ruby { display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .town .actions { grid-area:actions; gap:6px }
+  .town .actions .action { font-size:14px; padding:.1em .34em }
+  .town .wallets { width:100%; gap:5px }
+  .town .wallet { padding:1px 0 }
+  .town .purse { font-size:15px }
+  .town .worth { font-size:10px }
+  .town .tc-place { display:none }
+  .town .tc-round { top:50%; left:0; transform:translateY(-50%); font-size:12px }
+  .town .tc-round ruby { display:none }
+  .town .tc-log { display:flex; justify-content:flex-end; align-items:center; gap:4px }
+  .tc-log .tc-note,.tc-log .tc-gate,.town .tc-log .roll-value {
+    position:relative; inset:auto; transform:none; font-size:13px; padding-inline:.25em;
+  }
+  .tc-log .tc-gate + .roll-value { display:none }
+}
+@container town (max-width:207px) and (max-height:280px) {
+  .town .tc-round,.tc-log .tc-gate { padding-inline:.15em; font-size:11px }
+  .town .tc-round { gap:.2em; word-spacing:-.3em }
+  .tc-log .tc-note { padding-inline:.2em; font-size:12px }
+}
+.town-sails { transform-origin:150px 108px; animation:mill-turn 14s linear infinite }
+.tide-lines { animation:tidelines 2.8s ease-in-out infinite alternate }
+@keyframes mill-turn { to { transform:rotate(360deg) } }
+@keyframes tidelines { to { transform:translateY(4px); opacity:.62 } }
+.tc-lot,.tc-token { width:var(--cw); height:var(--ch); position:absolute; display:grid; place-items:center }
+.tc-lot { --pale:#fffde5; --shade:#ffdd81; --under:#da943c }
+.tc-lot.street-1,.tc-lot.street-7 { --pale:#fff2e8; --shade:#ffbfc9; --under:#eb8f77 }
+.tc-lot.street-2,.tc-lot.street-6,.tc-lot.street-11 { --pale:#fbffd9; --shade:#c4f195; --under:#79bf54 }
+.tc-lot.street-3,.tc-lot.street-9 { --pale:#e2fffe; --shade:#9ae7fa; --under:#549bd5 }
+.tc-lot.street-4,.tc-lot.street-8,.tc-lot.street-12 { --pale:#fff4ff; --shade:#d4b8ff; --under:#927ce4 }
+.tc-lot.street-5 { --pale:#efffee; --shade:#78ebdd; --under:#32b4b3 }
+.tc-lot.street-10 { --pale:#fff5e7; --shade:#ffa9bb; --under:#ff8478 }
+.tc-lot:is(.red,.blue) { --pale:#fff; --under:#b23126; --shade:#ff9b88; --flag:#e44326 }
+.tc-lot.blue { --under:#205597; --shade:#81bbff; --flag:#146bcd }
+.tc-lot.gate { --pale:#fffcb7; --shade:#ffbd3c; --under:#fb8c32 }
+.tc-lot.gift { --pale:#fff6fb; --shade:#d6bdff; --under:#ae7de0 }
+.tc-lot.fair { --pale:#fff; --shade:#ffef97; --under:#f5ab35 }
+.tc-lot:before { content:""; position:absolute; background:#b96932; border-radius:12%; pointer-events:none; z-index:-1 }
+.tc-lot[data-dir=up]:before { inset:-20% 23% 80% }
+.tc-lot[data-dir=down]:before { inset:80% 23% -20% }
+.tc-lot[data-dir=right]:before { inset:23% -20% 23% 80% }
+.tc-lot[data-dir=left]:before { inset:23% 80% 23% -20% }
+.tc-pad {
+  display:grid; place-items:center; position:absolute; inset:4% 5% 10%; border-radius:22%;
+  background:linear-gradient(155deg,var(--pale) 18%,var(--shade));
+  box-shadow:0 calc(.89*var(--u)) var(--under),0 calc(.9*var(--u)) 0 calc(.4*var(--u)) #975126,
+    0 0 0 calc(.4*var(--u)) #975126,inset 0 -2px 0 #fff5,inset 0 calc(.76*var(--u)) 0 #fff9;
+}
+.tc-lot.corner[data-dir=up] .tc-pad { border-bottom-left-radius:35% }
+.tc-lot.corner[data-dir=right] .tc-pad { border-top-left-radius:35% }
+.tc-lot.corner[data-dir=down] .tc-pad { border-top-right-radius:35% }
+.tc-lot.corner[data-dir=left] .tc-pad { border-bottom-right-radius:35% }
+.tc-pad svg { width:calc(var(--pitch)*.67); filter:drop-shadow(0 calc(.6*var(--u)) 0 #8b492a44) }
+.tc-lot .tc-shop { width:calc(var(--pitch)*.83); align-self:start }
+.tc-lot.occupied .tc-pad .tc-icon { position:absolute; right:3%; top:0; width:62% }
+.tc-lot.occupied.gate .tc-pad .tc-icon { right:16%; width:65% }
+.tc-lot.occupied .tc-shop { align-self:start; width:calc(var(--pitch)*.69); justify-self:end }
+.tc-lot.occupied.gate strong { display:none }
+.tc-pad strong,.tc-up {
+  display:grid; place-items:center; z-index:2; position:absolute; bottom:-1%; right:0;
+  font-size:max(11px,calc(4.15*var(--u))); font-weight:1000; min-width:1.45em; padding:0 .14em;
+  color:white; background:var(--flag,#29804b); border-radius:16px;
+  line-height:1.26; border:1.5px solid #fffee7; box-shadow:0 1px 1px #74341078;
+}
+.tc-up { top:-6%; left:-6%; right:auto; bottom:auto; font-style:normal; background:#ffe141; color:#864100; animation:upgrade-bob 1.18s ease-in-out infinite }
+.tc-way {
+  position:absolute; top:50%; left:50%; width:max(11px,calc(var(--pitch)*.247)); aspect-ratio:1; z-index:2;
+  background:#874120; border:1px solid #fff5; border-radius:50%; pointer-events:none;
+  transform:translate(-50%,-50%) rotate(var(--way,0deg));
+}
+[data-dir=up] .tc-way { top:0 }
+[data-dir=right] .tc-way { left:100%; --way:90deg }
+[data-dir=down] .tc-way { top:100%; --way:180deg }
+[data-dir=left] .tc-way { left:0; --way:270deg }
+.tc-way:after { content:""; position:absolute; inset:14% 18% 21%; clip-path:polygon(50% 0,100% 90%,50% 72%,0 90%); background:#fff2b6 }
+.tc-token { pointer-events:none; z-index:4 }
+.tc-token span { max-width:calc(var(--pitch)*.9) }
+.tc-token.stopped span { max-width:calc(var(--pitch)*.85) }
+.tc-token.pair span { max-width:calc(var(--pitch)*.68) }
+.tc-token span {
+  width:88%; position:absolute; left:6%; bottom:16%;
+  filter:drop-shadow(0 1px 1px #fff) drop-shadow(0 calc(.79*var(--u)) 0 #6a3d2b7d);
+}
+.tc-token .tc-face { width:100% }
+.tc-token span:before { content:""; position:absolute; bottom:-3%; height:26%; width:100%; border-radius:50%; background:#ed4a32; border:2px solid white; box-sizing:border-box; z-index:-1 }
+.tc-token.blue span:before { background:#2785fb }
+.tc-token.pair span { width:65%; left:-6%; bottom:4% }
+.tc-token.pair.blue span { left:41%; bottom:12% }
+.tc-token.stopped:not(.pair) span { width:82%; bottom:5%; left:-1% }
+.tc-token.stopped.tenant:not(.pair) span { width:67%; bottom:0 }
+.tc-token.tenant.pair span { width:55%; left:-6% }
+.tc-token.tenant.pair.blue span { left:28%; bottom:9% }
+.tc-token.running { z-index:6 }
+.tracking .tc-token.running { transition:left var(--hop) linear,top var(--hop) linear }
+.tracking .tc-token span { transition:width var(--hop) ease,left var(--hop) ease,bottom var(--hop) ease }
+.tc-token.trotting span { animation:bear-hop var(--hop) linear both }
+.tc-lot.underfoot .tc-pad { background:#fff778; box-shadow:0 0 0 3px #fff,0 0 20px 2px #ffcf00 }
+.tc-lot:is(.vacant,.chosen) .tc-pad,.tc-lot.tc-guide .tc-pad,.action.tc-guide {
+  outline:calc(.98*var(--u,4px)) solid #fff939; outline-offset:-1px;
+  box-shadow:0 0 0 5px #ff9000,0 0 20px 4px #fff808; z-index:3;
+}
+.tc-lot.construct .tc-shop,.new-store { transform-origin:50% 90%; transform-box:fill-box; animation:shop-rise .57s cubic-bezier(.25,.78,.3,1) var(--pop,0s) backwards }
+.tc-lot.tc-open .tc-pad svg { animation:open-gift .56s ease }
+.wallet.counting .purse { animation:wallet-bump .54s ease }
+.tc-shower { position:absolute; inset:20%; pointer-events:none; z-index:5; display:grid; place-items:center }
+.tc-shower i { width:21%; position:absolute; animation:pocket-coins .73s ease-out var(--wait) both }
+.tc-shower svg { width:100%; filter:drop-shadow(0 2px 1px #5838205c) }
+[data-result=win][data-scene=town] .celebration { background:linear-gradient(#4fb6fc,#c8ffff 56%,#8adf79 60%) }
+.nut-prize { transform-origin:50px 55px; animation:cup-fall .6s ease-out var(--pop) backwards }
+.nut-rain { animation:nut-drop 1.6s linear var(--delay) infinite both }
+@keyframes bear-hop { 0%,100% { transform:scale(1.08,.92) } 45% { transform:translateY(-33%) scale(.99,1.11) rotate(-5deg) } }
+@keyframes upgrade-bob { 50% { transform:translateY(-12%) } }
+@keyframes shop-rise { from { transform:scale(.3,.04); opacity:.3 } 53% { transform:scale(.96,1.18) } 76% { transform:scale(1.13,.88) } }
+@keyframes wallet-bump { 45% { transform:translateY(-20%) scale(1.26) } }
+@keyframes open-gift { 36% { transform:translateY(-24%) rotate(15deg) } 78% { transform:rotate(-19deg) } }
+@keyframes pocket-coins { from { opacity:0; transform:translateY(40%) scale(.31) } 43% { opacity:1; transform:translate(var(--x),-100%) scale(1.16) rotate(19deg) } to { opacity:0; transform:translate(var(--x),92%) scale(.67) rotate(185deg) } }
+@keyframes cup-fall { from { transform:translateY(-158px) rotate(-28deg) scale(.32); opacity:0 } 49% { transform:scale(1.15,.85) } 71% { transform:translateY(-13px) } }
+@keyframes nut-drop { from { translate:0 -30px; opacity:0 } 14% { opacity:1 } to { translate:0 812px; opacity:.45 } }
 
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important }

@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g', ice: 'orange', crab:'red', mushroom:'red' };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g', ice: 'orange', crab:'red', mushroom:'red', town:'red' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -54,25 +54,22 @@ const Games = (() => {
     return true;
   }
 
-  function pickGomoku({ board, turn }, level) {
+  function beginnerFive({ board, turn }) {
     const foe = turn === 'b' ? 'w' : 'b';
-    const noise = { easy: 30, normal: 5, hard: 0.5 }[level];
+    const weights = [0, 0, 2, 7, 24];
     let best = null;
     let highest = -Infinity;
     for (let at = 0; at < board.length; at++) {
       if (board[at]) continue;
       const distance = Math.abs(Math.floor(at / 15) - 7) + Math.abs(at % 15 - 7);
-      let score = Math.random() * noise - distance * 0.6;
+      let score = Math.random() * 30 - distance * 0.6;
       for (const [dy, dx] of directions) {
         for (const side of [turn, foe]) {
           const { line, open } = lineAt(board, at, side, dy, dx);
           if (line.length >= 5) {
             if (side === turn) return at;
-            if (level !== 'easy') score += 10000;
           } else if (open) {
-            const weights = level === 'hard' ? [0, 0, 3, 24, 180] : [0, 0, 2, 7, 24];
-            const defense = level === 'easy' ? 0.3 : 0.85;
-            score += weights[line.length] * open * (side === turn ? 1 : defense);
+            score += weights[line.length] * open * (side === turn ? 1 : 0.3);
           }
         }
       }
@@ -82,6 +79,104 @@ const Games = (() => {
       }
     }
     return best;
+  }
+
+  // 每个五格窗口只统计一种颜色。两端都空的六格窗口还能识别跳三。
+  const fiveWindows = [];
+  for (const [dir,[dy,dx]] of directions.entries()) {
+    for (let at=0; at<225; at++) {
+      const fits = n => Math.floor(at/15)+n*dy<15 && at%15+n*dx>=0 && at%15+n*dx<15;
+      if (!fits(4)) continue;
+      const step = dy*15+dx;
+      fiveWindows.push({ at, step, mask:1<<dir, end:fits(5) ? at+5*step : -1 });
+    }
+  }
+
+  const fiveWin = 1000000, fiveFork = 100000, doubleThree = 6000;
+  function fiveThreat({ points, win, ends, fours, threes }) {
+    // 两个不同的成五点才是双杀，不能把能被同一颗子堵住的两个窗口重复计数。
+    if (win) return fiveWin;
+    if (ends.size>1) return fiveFork+points;
+    if (fours && (threes & ~fours)) return 14000+points;
+    if (threes & (threes-1)) return doubleThree+points;
+    return (fours ? 900 : threes ? 250 : 0)+points;
+  }
+
+  function fiveMoves(board, turn) {
+    const profile = () => ({ points:0, win:false, ends:new Set(), fours:0, threes:0 });
+    const cells = [], gaps = [];
+    for (const { at,step,mask,end } of fiveWindows) {
+      let side = null, mixed = false;
+      gaps.length = 0;
+      for (let i=at; i<at+5*step; i+=step) {
+        if (!board[i]) gaps.push(i);
+        else if (side && board[i]!==side) { mixed = true; break; }
+        else side = board[i];
+      }
+      if (mixed || !side) continue;
+      for (const i of gaps) {
+        const cell = cells[i] ??= { at:i, b:profile(), w:profile() };
+        const p = cell[side];
+        if (gaps.length===1) p.win = true;
+        if (gaps.length===2) {
+          p.ends.add(gaps[0]===i ? gaps[1] : gaps[0]);
+          p.fours |= mask;
+        }
+        if (gaps.length===3 && gaps[0]===at && i!==at && board[end]===null) p.threes |= mask;
+        p.points += gaps.length<=3 ? 12 : 2;
+      }
+    }
+    const foe = turn==='b' ? 'w' : 'b';
+    const moves = [];
+    for (const cell of cells) {
+      if (!cell) continue;
+      const at = cell.at;
+      const attack = fiveThreat(cell[turn]), block = fiveThreat(cell[foe]);
+      const center = 14-Math.abs(Math.floor(at/15)-7)-Math.abs(at%15-7);
+      // 成五、挡五、双杀、拦双杀按先后顺序处理，不能被同一个点的攻防总分盖过。
+      const priority = attack===fiveWin ? 5 : block===fiveWin ? 4 :
+        attack>=fiveFork ? 3 : block>=fiveFork ? 2 : Math.max(attack,block)>=doubleThree ? 1 : 0;
+      moves.push({ at,attack,block,priority,score:attack+block*.9+center*.1 });
+    }
+    return moves.sort((a,b)=>b.priority-a.priority || b.score-a.score);
+  }
+
+  // 挑战会试走双方的攻防。遇到唯一的救命点，沿强制应手继续看下去。
+  function fiveSearch(board, turn, depth, alpha, beta) {
+    const moves = fiveMoves(board,turn);
+    if (!moves.length) return { at:board.indexOf(null), score:0 };
+    const first = moves[0];
+    if (first.attack===fiveWin) return { at:first.at, score:fiveWin+depth };
+    const forced = first.block===fiveWin;
+    if (forced && moves[1]?.block===fiveWin) return { at:first.at, score:1-fiveWin-depth };
+    if (!forced && first.attack>=fiveFork) return { at:first.at, score:fiveWin-2+depth };
+    // 到达搜索边界后，连续冲四最多再跟四手。轮到谁，谁的威胁就更紧迫。
+    if ((!forced && depth<=0) || depth<=-4) {
+      const attack = Math.max(...moves.map(m=>m.attack));
+      const danger = Math.max(...moves.map(m=>m.block));
+      return { at:first.at, score:attack-danger*.48 };
+    }
+    const choices = first.priority ? moves.filter(m=>m.priority===first.priority) : moves.slice(0,depth>1 ? 8 : 5);
+    let best = { at:null, score:-Infinity };
+    for (const move of choices) {
+      board[move.at] = turn;
+      const reply = fiveSearch(board,turn==='b' ? 'w' : 'b',depth-1,-beta,-alpha);
+      board[move.at] = null;
+      const score = -reply.score;
+      if (score>best.score) best = { at:move.at, score };
+      alpha = Math.max(alpha,score);
+      if (alpha>=beta) break;
+    }
+    return best;
+  }
+
+  function pickGomoku(state, level) {
+    const { board,turn,winner } = state;
+    if (winner || !board.includes(null)) return null;
+    if (level==='easy') return beginnerFive(state);
+    if (!board.some(Boolean)) return 112;
+    if (level==='hard') return fiveSearch(board.slice(),turn,3,-Infinity,Infinity).at;
+    return fiveMoves(board,turn)[0]?.at ?? board.indexOf(null);
   }
   const gomoku = { start: startGomoku, play: playGomoku, pick: pickGomoku };
 
@@ -205,22 +300,65 @@ const Games = (() => {
 
   const value = { r: 92, n: 43, e: 22, a: 21, k: 900, c: 46, p: 12 };
 
+  // 车炮马往中路出动，过河的兵卒更值钱。只计算这一步引起的分值变化。
+  function chessPosition([side,type], at) {
+    const row = Math.floor(at/9);
+    const advance = side==='b' ? row : 9-row;
+    const center = 4-Math.abs(at%9-4);
+    if (type==='p') return advance + (advance>=5 ? 6+center : 0);
+    if (type==='k') return -advance;
+    if ('nrc'.includes(type)) return Math.min(advance,4)*.6+center*.5;
+    return 0;
+  }
+
+  function chessSearch(board, turn, depth, alpha, beta, only, history) {
+    const moves = legalMoves({ board,turn },only);
+    if (!moves.length) return { move:null, score:-10000-depth };
+    const foe = opponent(turn);
+    const captured = to => board[to] ? value[board[to][1]] : 0;
+    moves.sort((a,b)=>captured(b[1])-captured(a[1]));
+    let best = { move:null, score:-Infinity };
+    for (const move of moves) {
+      const [from,to] = move;
+      const next = afterMove(board,from,to);
+      const check = inCheck(next,foe);
+      let score = captured(to)+chessPosition(board[from],to)-chessPosition(board[from],from);
+      if (check) score += 2;
+      if (history?.includes(positionKey({ board:next,turn:foe }))) score -= 12;
+      if (depth>1) {
+        // 以当前走子方计分，换边时连同这步的收益一起换算剪枝边界。
+        const reply = chessSearch(next,foe,depth-1,score-beta,score-alpha);
+        if (!reply.move) return { move, score:10000+depth };
+        score -= reply.score;
+      } else if (check && !legalMoves({ board:next,turn:foe }).length) {
+        return { move, score:10000+depth };
+      } else if (board[to] && next.some((piece,i)=>piece?.[0]===foe &&
+        canReach(next,i,to) && !inCheck(afterMove(next,i,to),foe))) {
+        // 最后一层的吃子也要算回吃，不能把拿车换兵看成白捡一兵。
+        score -= value[board[from][1]];
+      }
+      if (score>best.score) best = { move,score };
+      alpha = Math.max(alpha,score);
+      if (alpha>=beta) break;
+    }
+    return best;
+  }
+
   function pickXiangqi(state, level, only) {
     const { board, turn } = state;
+    if (state.winner) return null;
+    if (level!=='easy') {
+      return chessSearch(board,turn,level==='hard' ? 3 : 2,-Infinity,Infinity,only,state.positions).move;
+    }
     let best = null;
     let highest = -Infinity;
     for (const [from, to] of legalMoves(state, only)) {
       const next = afterMove(board, from, to);
       const target = board[to];
       const check = inCheck(next, opponent(turn));
-      let score = Math.random() * { easy: 85, normal: 19, hard: 4 }[level];
+      let score = Math.random() * 85;
       if (target) score += value[target[1]];
       if (check) score += 10;
-      if (level === 'hard') {
-        const replies = legalMoves({ board: next, turn: opponent(turn) });
-        if (!replies.length) return [from, to];
-        if (replies.some(reply => reply[1] === to)) score -= value[board[from][1]] * 0.9;
-      }
       if (score > highest) {
         highest = score;
         best = [from, to];
@@ -313,10 +451,11 @@ const Games = (() => {
   function jungleReply(board, turn, depth, alpha, beta) {
     const moves = jungleMoves({ board, turn });
     if (!moves.length) return -1000;
-    if (!depth) return jungleScore(board, turn);
     const foe = opponent(turn);
+    if (moves.some(([,to])=>to===den[foe])) return 1000;
+    if (!depth) return jungleScore(board,turn);
+    if (depth>1) moves.sort((a,b)=>Number(!!board[b[1]])-Number(!!board[a[1]]));
     for (const [from, to] of moves) {
-      if (to === den[foe]) return 1000;
       const score = -jungleReply(afterMove(board, from, to), foe, depth - 1, -beta, -alpha);
       alpha = Math.max(alpha, score);
       if (alpha >= beta) break;
@@ -327,14 +466,14 @@ const Games = (() => {
   function pickJungle(state, level, only) {
     const { board, turn } = state;
     const foe = opponent(turn);
-    const depth = { easy:0, normal:1, hard:2 }[level];
-    const noise = [13, 3, 1][depth];
+    const [depth,noise] = { easy:[0,13],normal:[2,1],hard:[3,0] }[level];
     let highest = -Infinity;
     let best = null;
     for (const [from, to] of jungleMoves(state, only)) {
       if (to === den[foe]) return [from, to];
       const next = afterMove(board, from, to);
-      let score = -jungleReply(next, foe, depth, -Infinity, Infinity);
+      let score = depth ? -jungleReply(next,foe,depth,-Infinity,Infinity) :
+        jungleMoves({ board:next, turn:foe }).length ? -jungleScore(next,foe) : 1000;
       if (score === 1000) return [from, to];
       if (state.positions.includes(positionKey({ board:next, turn:foe }))) score -= 15;
       score += Math.random() * noise;
@@ -467,9 +606,9 @@ const Games = (() => {
     for (const at of moves) {
       const next = { ...state, board:state.board.slice() };
       playReversi(next, at);
-      const score = level === 'hard'
-        ? skySearch(next, state.turn, empty <= 6 ? empty - 1 : 2, highest, Infinity)
-        : skyScore(next, state.turn) + Math.random() * 8;
+      // 进阶先看对方能否抢角。挑战多看一轮，最后八个空格直接算到结束。
+      const depth = level==='normal' ? 1 : empty<=8 ? empty-1 : 3;
+      const score = skySearch(next,state.turn,depth,highest,Infinity);
       if (score > highest) {
         highest = score;
         best = at;
@@ -606,7 +745,7 @@ const Games = (() => {
   function pickHalma(state, level, only) {
     if (state.winner) return null;
     const config = {
-      easy:[1,1,44], normal:[1,1,9], hard:[2,6,4], master:[3,6,2], expert:[4,7,.5],
+      easy:[1,1,44], normal:[2,3,4], hard:[3,4,2], master:[3,6,2], expert:[4,7,.5],
     };
     const [depth, width, noise] = config[level];
     const board = state.board.slice();
@@ -787,7 +926,7 @@ const Games = (() => {
   function pickIce(state, level, fixed) {
     if (state.winner) return null;
     const [depth,width,noise] = {
-      easy:[1,5,265], normal:[1,6,22], hard:[2,9,11], master:[3,6,18], expert:[state.size===5 ? 7 : 5,8,1],
+      easy:[1,5,265], normal:[2,6,8], hard:[3,5,3], master:[3,6,18], expert:[state.size===5 ? 7 : 5,8,1],
     }[level];
     if (level === 'easy' && fixed === undefined && Math.random() < .55) fixed = null;
     function search(s, left, alpha, beta, root = false) {
@@ -1028,7 +1167,7 @@ const Games = (() => {
   // 先挑出有希望的动作，再看对方如何反击。让过时，下一步仍从原来一方的角度算。
   function pickWild(s,level,only,rules) {
     const [depth,width,noise] = {
-      easy:[1,10,120], normal:[1,6,30], hard:[2,8,10], master:[3,7,4], expert:[4,7,1],
+      easy:[1,10,120], normal:[2,6,6], hard:[3,5,2], master:[3,7,4], expert:[4,7,1],
     }[level];
     function search(state,left,root) {
       const moves = rules.actions(state,root ? only : null);
@@ -1036,7 +1175,9 @@ const Games = (() => {
       for (const a of moves) a.value = rules.rank(state,a);
       moves.sort((a,b)=>b.value-a.value);
       let best = null;
-      for (let i=0;i<Math.min(moves.length,width);i++) {
+      // 保命的退路可能不吃子、也不加分。进阶和挑战先看全自己的走法，再筛反击。
+      const count = root && (level==='normal' || level==='hard') ? moves.length : Math.min(moves.length,width);
+      for (let i=0;i<count;i++) {
         const a = moves[i];
         const next = { ...state, board:state.board.slice(), score:{...state.score}, positions:state.positions.slice() };
         rules.apply(next,a);
@@ -1073,6 +1214,187 @@ const Games = (() => {
       pick:(s,level,only)=>pickWild(s,level,only,{actions,apply,rank}),
     };
   }
+  // 松果小富翁。每四格一条街，格号只由行进顺序决定。
+  const town = (() => {
+    const places = ['gate','apple','pear','cherry','gift','cake','icecream','donut',
+      'fair','tulip','daisy','clover','gift','ball','duck','kite',
+      'fair','sun','cloud','moon','gift','shell','boat','fish',
+      'fair','sprout','mushroom','pine','gift','bell','drum','note',
+      'fair','rocket','planet','star','gift','jelly','starfish','whale',
+      'fair','palette','brush','rainbow','gift','football','basketball','tennis',
+      'fair','hat','potion','wand','gift','gem','crown','chest'];
+    const advance = (from,steps) => (from+steps)%places.length;
+
+    // 两端各有一个折返，走满三排，另外两边只走一排。总格数 = 2 × 长边 + 6 × 短边 - 12。
+    function route(width,height) {
+      const portrait = height>width;
+      const short = Math.max(width,height)>1.55*Math.min(width,height) ? 7 : 8;
+      const long = (places.length+12)/2-3*short;
+      const cols = portrait?short:long, rows = portrait?long:short;
+      const right = long-1, bottom = short-1;
+      const bends = [[0,bottom],[0,0],[1,0],[1,bottom-1],[2,bottom-1],[2,0],
+        [right-2,0],[right-2,bottom-1],[right-1,bottom-1],[right-1,0],[right,0],[right,bottom]];
+      // 竖屏把整条路线转九十度，再从左下角的红旗出发。
+      const corners = portrait ? bends.map(([x,y])=>[bottom-y,x]) : bends;
+      if (portrait) corners.unshift(corners.pop());
+      const cells = [];
+      for (let [i,[x,y]] of corners.entries()) {
+        const [toX,toY] = corners[(i+1)%corners.length];
+        const dx = Math.sign(toX-x), dy = Math.sign(toY-y);
+        const dir = dx>0?'right':dx<0?'left':dy>0?'down':'up';
+        while (x!==toX || y!==toY) {
+          cells.push({x,y,dir});
+          x+=dx;
+          y+=dy;
+        }
+      }
+      return { cols,rows,cells, insetX:portrait?1:3, insetY:portrait?3:1 };
+    }
+
+    const price = 4;
+    const rent = [0,2,5];
+    const player = () => ({ pos:0, cash:12, shield:false });
+    const owns = (s,side) => s.lots.filter(lot=>lot?.side===side);
+    function start(limit=10) {
+      if (![10,16].includes(limit)) throw new RangeError('请选择 10 轮或 16 轮');
+      return { limit, round:1, turn:'red', winner:null, red:player(), blue:player(),
+        lots:places.map(()=>null), phase:'roll', dice:0, last:null, built:false };
+    }
+    function score(s,side) {
+      return s[side].cash+owns(s,side).reduce((sum,lot)=>sum+lot.level*3,0);
+    }
+    function roll(s,dice=1+Math.floor(Math.random()*6)) {
+      if (s.winner || s.phase!=='roll' || !Number.isInteger(dice) || dice<1 || dice>6) return false;
+      s.dice = dice;
+      s.phase = 'walk';
+      s.last = null;
+      return true;
+    }
+    function land(s,draw=Math.random) {
+      if (s.winner || s.phase!=='walk') return false;
+      const side = s.turn, p = s[side], other = s[rival(side)];
+      const pass = p.pos+s.dice>=places.length ? 5 : 0;
+      const at = advance(p.pos,s.dice);
+      p.pos = at;
+      p.cash += pass;
+      const place = places[at], lot = s.lots[at];
+      let type = place, amount = 0;
+      s.phase = 'report';
+      if (place==='gift') {
+        const surprise = Math.floor(draw()*3);
+        if (surprise===0 && !p.shield) {
+          p.shield = true;
+          type = 'shield';
+        } else amount = surprise===1 ? 5 : 3;
+      } else if (place==='fair') {
+        amount = 2+owns(s,side).length;
+      } else if (place!=='gate') {
+        if (!lot) {
+          if (p.cash>=price) {
+            s.phase = 'offer';
+            type = 'offer';
+          } else type = 'save';
+        } else if (lot.side===side) {
+          type = 'visit';
+          amount = 2;
+        } else if (p.shield) {
+          type = 'free';
+          p.shield = false;
+        } else {
+          type = 'rent';
+          amount = -Math.min(p.cash,rent[lot.level]);
+          other.cash -= amount;
+        }
+      }
+      p.cash += amount;
+      s.last = { type, side, at, pass, amount };
+      return true;
+    }
+    function offer(s,buy) {
+      if (s.winner || s.phase!=='offer' || typeof buy!=='boolean') return false;
+      const side = s.turn, p = s[side];
+      if (buy) {
+        if (p.cash<price || s.lots[p.pos]) return false;
+        p.cash -= price;
+        s.lots[p.pos] = { side,level:1 };
+      }
+      s.last = { ...s.last, type:buy?'buy':'skip', amount:buy?-price:0 };
+      s.phase = 'report';
+      return true;
+    }
+    function canBuild(s,at) {
+      const lot = s.lots[at];
+      return !s.winner && s.phase==='roll' && !s.built && s[s.turn].cash>=price &&
+        Number.isInteger(at) && lot?.side===s.turn && lot.level===1;
+    }
+    function build(s,at) {
+      if (!canBuild(s,at)) return false;
+      s[s.turn].cash -= price;
+      s.lots[at].level = 2;
+      s.built = true;
+      s.last = { type:'build', side:s.turn, at, amount:-price, pass:0 };
+      return true;
+    }
+    function finish(s) {
+      if (s.winner || s.phase!=='report') return false;
+      if (s.turn==='blue' && s.round===s.limit) {
+        s.winner = settled({ red:score(s,'red'),blue:score(s,'blue') });
+        s.phase = 'done';
+      } else {
+        if (s.turn==='blue') s.round++;
+        s.turn = rival(s.turn);
+        s.phase = 'roll';
+        s.built = false;
+        s.dice = 0;
+      }
+      return true;
+    }
+    // 只按公开的位置计算。把未来三次掷骰的落点概率加起来，优先考虑最近的一次。
+    function visits(from,rolls) {
+      const chance = Array(places.length).fill(0);
+      let paths = [1];
+      for (let i=0;i<Math.min(rolls,3);i++) {
+        const next = Array(paths.length+6).fill(0);
+        paths.forEach((p,steps)=>{
+          for (let die=1;die<=6;die++) next[steps+die] += p/6;
+        });
+        paths = next;
+        paths.forEach((p,steps)=>{ chance[advance(from,steps)] += p*(.8**i); });
+      }
+      return chance;
+    }
+
+    function pick(s,level) {
+      if (s.winner || !['roll','offer'].includes(s.phase)) return null;
+      const side = s.turn, p = s[side], other = s[rival(side)];
+      const left = s.limit-s.round+(side==='red'?1:0);
+      const spots = s.lots.map((_,i)=>i).filter(i=>canBuild(s,i));
+      if (level==='easy') {
+        if (s.phase==='offer') return { action:Math.random()>.26?'buy':'skip' };
+        if (spots.length && Math.random()<.28) return { action:'build', at:spots[0] };
+        return { action:'roll' };
+      }
+      const chance = visits(other.pos,level==='normal' ? Math.min(1,left) : left);
+      const rentChance = at => other.shield ? 0 : chance[at];
+      if (s.phase==='offer') {
+        // 每次摆摊或升级都先少一分。风车按摊位数发奖励，收租则同时改变双方分数。
+        const mine = visits(p.pos,s.limit-s.round);
+        const fair = places.reduce((sum,key,i)=>sum+(key==='fair' ? mine[i] : 0),0);
+        const income = fair+2*Math.min(other.cash,rent[1])*rentChance(p.pos);
+        const buy = level==='normal' ? left>=3 || left>=2 && rentChance(p.pos)>0 : left>=5 || income>=1;
+        return { action:buy?'buy':'skip' };
+      }
+      if (left>=2 && spots.length && other.cash>rent[1]) {
+        const at = spots.sort((a,b)=>rentChance(b)-rentChance(a))[0];
+        const extra = Math.min(other.cash,rent[2])-rent[1];
+        const build = level==='normal' ? rentChance(at)>0 && p.cash>=8 : 2*extra*rentChance(at)>=1;
+        if (build) return { action:'build',at };
+      }
+      return { action:'roll' };
+    }
+    return { places, route, advance, price, rent, start, score, roll, land, offer, canBuild, build, finish, pick };
+  })();
+
   const crab = { ...wildGame('crab',crabActions,rollCrabs,crabRank), map:beachMap };
   const mushroom = wildGame('mushroom',mushroomActions,growMushrooms,mushroomRank);
 
@@ -1169,24 +1491,51 @@ const Games = (() => {
     return true;
   }
 
+  // 分别试算其他队的六种骰点。同一队只能选一架飞机，按能造成的最大损失估算。
+  function flightRisk(planes, side) {
+    let risk = 0;
+    for (let turn=0;turn<planes.length;turn++) {
+      if (turn===side) continue;
+      for (let dice=1;dice<=6;dice++) {
+        const state = { planes,turn,dice,winner:null };
+        let worst = 0;
+        for (const id of options(state)) {
+          let loss = 0;
+          for (const hit of flightPlan(state,id).hits) {
+            if (hit.side===side) loss += planes[side][hit.id]+2;
+          }
+          worst = Math.max(worst,loss);
+        }
+        risk += worst/6;
+      }
+    }
+    return risk;
+  }
+
   function pickPlane(state, level) {
-    const options = choices(state);
-    if (level === 'easy') return options[Math.floor(Math.random() * options.length)];
-    const score = id => {
-      const position = state.planes[state.turn][id];
-      const { next, hits } = flightPlan(state, id);
-      if (next === 57) return 100;
-      if (next === -1) return 24;
-      const bonus = level === 'hard' ? hits.length * 31 : 0;
-      return next - position + bonus;
-    };
-    return options.sort((a, b) => score(b) - score(a))[0];
+    const ids = choices(state);
+    if (level === 'easy') return ids[Math.floor(Math.random() * ids.length)];
+    let best, high = -Infinity;
+    for (const id of options(state)) {
+      const { turn,planes } = state;
+      const { next,hits } = flightPlan(state,id);
+      if (next===57) return id;
+      let score = next===-1 ? 12 : next-planes[turn][id];
+      if (level==='hard') {
+        const trial = { ...state,planes:planes.map(team=>team.slice()) };
+        fly(trial,id);
+        for (const hit of hits) score += 10+planes[hit.side][hit.id]*.6;
+        score -= flightRisk(trial.planes,turn);
+      } else score += hits.length*8;
+      if (score>high) { high = score; best = id; }
+    }
+    return best;
   }
   const flight = {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma, ice, crab, mushroom };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma, ice, crab, mushroom, town };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

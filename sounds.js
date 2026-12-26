@@ -177,7 +177,20 @@ function createSounds(audio, winBeats) {
     }
   }
 
+  function coin(at,pitch=1) {
+    tone(at,1235*pitch,.19,.061,1310*pitch);
+    tone(at+.035,1850*pitch,.23,.023,1900*pitch);
+    air(at,3400,1850,.047,.044);
+  }
+
+  function hammer(at) {
+    wood(at,348);
+    wood(at+.14,515);
+    coin(at+.34,1.06);
+  }
+
   const voices = {
+    town: coin,
     crab: snip,
     mushroom: spore,
     ice: crystal,
@@ -191,7 +204,13 @@ function createSounds(audio, winBeats) {
 
   function win(game, now) {
     const beats = winBeats[game].map(offset => now + offset);
-    if (game === 'crab') {
+    if (game === 'town') {
+      wood(beats[0],453);
+      wood(beats[1],587);
+      tone(beats[2],358,.37,.08,991);
+      coin(beats[3],1.21);
+      for (let i=1;i<=5;i++) coin(beats[3]+i*.17,.8+i*.07);
+    } else if (game === 'crab') {
       surf(beats[0]);
       snip(beats[1],.85);
       tone(beats[2],437,.32,.065,1175);
@@ -258,6 +277,19 @@ function createSounds(audio, winBeats) {
       case 'start': voice(now, .8); voice(now + .11, 1.06); voice(now + .23, 1.42); break;
       case 'flip': flip(now, reply); break;
       case 'pounce': pounce(now, reply); break;
+      case 'market':
+        coin(now,pitch);
+        coin(now+.105,pitch*1.26);
+        break;
+      case 'build': hammer(now); break;
+      case 'trot':
+        tone(now,reply?434:572,.114,.066,278,'triangle');
+        air(now,1480,597,.05,.049);
+        break;
+      case 'parcel':
+        air(now,589,3900,.29,.12,.065);
+        coin(now+.19,.9); coin(now+.32,1.26);
+        break;
       case 'scurry': scurry(now,reply); break;
       case 'bloom': bloom(now,reply); break;
       case 'spore': spore(now,1.26*pitch); break;
@@ -270,7 +302,7 @@ function createSounds(audio, winBeats) {
         break;
       case 'skate': skate(now, reply); break;
       case 'move':
-        if (game === 'crab' || game === 'mushroom') voice(now,pitch);
+        if (game === 'town' || game === 'crab' || game === 'mushroom') voice(now,pitch);
         else if (game === 'ice') crystal(now,pitch);
         else if (game === 'halma') croak(now, pitch);
         else if (game === 'reversi') bubble(now, 692 * pitch);

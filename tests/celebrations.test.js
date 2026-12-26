@@ -67,6 +67,24 @@ test('每种棋的选棋、开局、走棋和结局音效可区分，获胜音�
   }
 });
 
+test('松果奖杯归当局赢家，收租、盖店、拆礼物和走格各有自己的声音', () => {
+  for (const side of ['red','blue']) {
+    assert.ok(Art.finale('town','win',side).includes(`data-mayor="${side}"`));
+    assert.notEqual(Art.townShop(side,1),Art.townShop(side,2));
+  }
+  const signatures = new Set();
+  for (const event of ['trot','build','market','parcel']) {
+    const { notes,sounds,audio } = recorder();
+    sounds.play('town',event);
+    assert.ok(notes.length && notes.every(n=>n.time>=audio.currentTime && n.end>n.time));
+    if (event==='build') assert.ok(notes.some(n=>n.time===audio.currentTime+.34));
+    signatures.add(JSON.stringify(notes.map(n=>[n.pitch,n.time,n.end])));
+    sounds.stop();
+    assert.ok(notes.every(n=>n.end===audio.currentTime));
+  }
+  assert.equal(signatures.size,4);
+});
+
 test('同一圈一起发声，不同圈按翻面落地的节拍依次发声', () => {
   const timing = Art.flipTiming;
   const { sounds, notes, audio } = recorder();

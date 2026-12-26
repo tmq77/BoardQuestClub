@@ -812,7 +812,244 @@ const Art = (() => {
     </g>`,'0 0 336 244','finale');
   }
 
+  // 环岛小镇里的店招、木偶和奖杯共用同一套 100 × 100 插画。
+  function townKit() {
+    const paint = [
+      ['honey','#fff9a0','#ffba26','#e67414'],['bun','#fff','#fffaf2','#e4bad0'],
+      ['fur','#ffde99','#e79649','#ae512c'],['rose','#ffbdb9','#ff5665','#be1e55'],
+      ['mint','#effc9a','#99e149','#21985b'],['pool','#daffff','#58dffa','#198ccf'],
+    ].map(([key,a,b,c])=>`<radialGradient id="nut-${key}" cx=".33" cy=".19" r=".83">
+      <stop stop-color="${a}"/><stop offset=".58" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('');
+    const leaf = '<path d="M50 36Q55 4 82 12Q77 39 50 36Z" fill="url(#nut-mint)" stroke="#3a7734"/>';
+    const icons = {
+      acorn:`<path d="M46 21L56 7" stroke-width="8"/><path d="M16 42Q15 78 50 94Q86 78 84 42" fill="url(#nut-honey)"/>
+        <path d="M11 43Q14 16 50 16Q87 16 89 43Q89 56 50 53Q11 55 11 43Z" fill="url(#nut-fur)"/>
+        <path d="M26 34L33 40L40 33M46 26L53 31L60 25M61 39L68 44L74 37" fill="none" stroke="#924122" stroke-width="4"/>
+        <path d="M30 63L35 71" stroke="#fff4a3" stroke-width="6"/>`,
+      gate:`<path d="M24 90H80" stroke="#ae762f" stroke-width="9"/><path d="M31 86V17" stroke-width="7"/>
+        <path d="M31 18Q49 8 68 18L90 24L76 38L85 56Q65 57 55 49T31 50Z" fill="url(#nut-rose)"/>
+        ${star(53,32,.67,'#ffeb67')}<circle cx="30" cy="13" r="7" fill="#ffc34d"/>`,
+      apple:`<path d="M51 46Q54 21 41 13" fill="none" stroke-width="7"/>${leaf}
+        <path d="M49 33C12 13 2 57 26 83Q35 93 50 85Q65 93 74 83C98 56 86 12 49 33Z" fill="url(#nut-rose)"/>
+        <path d="M27 53Q28 45 35 44" stroke="#ffe8bd" stroke-width="7" fill="none"/>`,
+      pear:`${leaf}<path d="M52 31L46 10" stroke-width="7"/><path d="M31 41C35 12 65 15 66 39C69 53 86 51 84 71Q82 90 50 91Q14 90 16 69C16 53 27 56 31 41Z" fill="url(#nut-mint)"/>
+        <path d="M33 63L29 70" stroke="#fffcd4" stroke-width="7"/>`,
+      cherry:`<path d="M26 64Q52 45 51 15Q62 28 71 67" fill="none" stroke="#457e3c" stroke-width="6"/>${leaf}
+        ${[28,69].map((x,i)=>`<circle cx="${x}" cy="${62+i*7}" r="22" fill="url(#nut-rose)"/><circle cx="${x-7}" cy="${55+i*7}" r="5" fill="#ffe6d5" stroke="none"/>`).join('')}`,
+      cake:`<rect x="13" y="40" width="74" height="46" rx="9" fill="url(#nut-honey)"/><path d="M16 64H84" stroke="#fff9d5" stroke-width="8"/>
+        <path d="M12 52Q4 30 27 27H72Q96 27 88 49Q78 63 68 49Q50 69 33 49Q20 64 12 52Z" fill="url(#nut-bun)"/>
+        <circle cx="49" cy="22" r="14" fill="url(#nut-rose)"/>`,
+      icecream:`<path d="M24 42H76L57 88Q50 99 43 88Z" fill="url(#nut-honey)"/>
+        <path d="M19 49C7 37 23 32 29 20Q35 10 50 9Q76 10 80 36Q94 45 80 55Q71 60 64 54Q50 75 38 54Q22 62 19 49Z" fill="url(#sugar-pearl)"/>
+        <path d="M30 39L37 32M49 23L57 27M60 43L67 40" stroke="#f34f70" stroke-width="5"/>`,
+      donut:`<circle cx="50" cy="54" r="39" fill="url(#nut-fur)"/><path fill="url(#nut-rose)" fill-rule="evenodd" d="M11 50a39 39 0 1 1 78 0Q85 76 72 64Q55 94 37 71Q13 83 11 50M37 50a13 13 0 1 0 26 0a13 13 0 1 0 -26 0"/>
+        <path d="M28 32L34 27M65 29L71 35M22 53L28 55M50 73L56 69" stroke="#fff8b6" stroke-width="6"/>`,
+      tulip:`<path d="M51 86V48M50 89Q22 88 16 61Q41 61 50 89Q50 63 82 61Q79 87 50 89" fill="url(#nut-mint)" stroke="#317636"/>
+        <path d="M18 15L38 28L50 9L65 28L83 14Q92 62 52 65Q13 64 18 15Z" fill="url(#nut-rose)"/>`,
+      daisy:`${Array.from({length:8},(_,i)=>`<ellipse cx="50" cy="25" rx="13" ry="19" transform="rotate(${i*45} 50 50)" fill="url(#nut-bun)"/>`).join('')}
+        <circle cx="50" cy="50" r="20" fill="url(#nut-honey)"/>`,
+      clover:`${[0,90,180,270].map(a=>`<path d="M50 50Q16 20 32 10Q42 4 50 16Q57 5 68 10Q84 20 50 50Z" transform="rotate(${a} 50 50)" stroke="#267644" fill="url(#nut-mint)"/>`).join('')}${star(50,50,.7)}`,
+      ball:`<circle cx="50" cy="50" r="40" fill="url(#nut-bun)"/><path d="M12 39Q50 13 82 30Q74 15 53 11Q22 9 12 39M32 85Q36 39 62 37Q49 54 52 90Z" fill="url(#nut-rose)" stroke="none"/>
+        <path d="M75 81Q96 58 64 31Q80 30 89 53Q89 69 75 81M11 54Q33 26 61 30Q28 39 19 74" fill="url(#nut-pool)" stroke="none"/><circle cx="65" cy="32" r="10" fill="url(#nut-honey)"/>`,
+      duck:`<path d="M78 49Q26 19 17 44Q22 57 42 56" fill="#ff8423"/><path d="M68 49C79 17 50 2 33 17Q17 32 34 51Q14 57 20 76Q36 98 76 82Q91 73 91 46Q79 58 68 49Z" fill="url(#nut-honey)"/>
+        <circle cx="39" cy="32" r="5"/><path d="M49 64Q63 75 74 61" fill="none" stroke="#cf741c"/>`,
+      kite:`<path d="M54 68Q59 88 29 85Q18 83 14 94" stroke-width="5" fill="none"/>
+        <path d="M13 32L48 6L87 23L58 76Z" fill="url(#nut-rose)"/><path d="M48 6L52 28L13 32ZM87 23L52 28L58 76Z" fill="url(#nut-pool)"/>${star(52,28,.7)}`,
+      sun:`${Array.from({length:10},(_,i)=>`<path d="M50 6V12" transform="rotate(${i*36} 50 50)" stroke="#f08019" stroke-width="7"/>`).join('')}
+        <circle cx="50" cy="50" r="30" fill="url(#nut-honey)"/>
+        <path d="M35 46V49M65 46V49M43 59Q50 66 57 59" fill="none" stroke-width="5"/>`,
+      cloud:`<path d="M13 65C0 53 12 31 25 34C32 5 69 9 74 38C95 34 101 68 78 70H25Q15 70 13 65" fill="url(#nut-bun)" stroke="#466498"/>
+        <path d="M31 79L27 87M52 79L48 87M73 79L69 87" stroke="#2188da" stroke-width="7"/>
+        <path d="M35 47V50M64 47V50M44 53Q49 59 55 53" fill="none"/>`,
+      moon:`<path d="M56 10A40 40 0 1 0 91 60Q65 72 50 54Q34 35 56 10Z" fill="url(#nut-honey)"/>
+        ${star(73,30,.83,'#ffed75')}<path d="M28 50Q33 55 39 50" fill="none"/>`,
+      shell:'<use href="#scallop" transform="translate(50 49) rotate(14) scale(1.86)"/>',
+      boat:`<path d="M47 60V8" stroke-width="6"/><path d="M45 13L13 54H45Z" fill="url(#nut-rose)"/>
+        <path d="M54 19L84 54H54Z" fill="#fff6c7"/><path d="M7 61H94L78 82H24Z" fill="url(#nut-pool)"/>
+        <path d="M9 87Q21 78 34 86T60 86T90 87" fill="none" stroke="#258aca" stroke-width="6"/>`,
+      fish:`<path d="M61 50L89 24Q98 48 88 76Z" fill="url(#nut-rose)"/>
+        <ellipse cx="42" cy="50" rx="34" ry="27" fill="url(#nut-honey)"/>
+        <path d="M43 29Q55 48 43 71" fill="none" stroke="#fff2bf" stroke-width="10"/>
+        <circle cx="25" cy="45" r="5"/><circle cx="24" cy="43" r="2" fill="white" stroke="none"/>
+        <path d="M13 60L22 59" fill="none"/>`,
+      sprout:`<path d="M50 74V40" stroke="#458631" stroke-width="7"/>${sprout(50,52,1.38)}
+        <path d="M24 64H76L70 85Q50 94 30 85Z" fill="url(#nut-fur)"/><rect x="19" y="55" width="62" height="14" rx="6" fill="#ffbe58"/>`,
+      mushroom:`<rect x="31" y="35" width="38" height="56" rx="17" fill="#ffedba"/>
+        <path d="M10 48Q15 10 50 10T90 48Q90 66 50 60Q10 66 10 48Z" fill="url(#nut-rose)"/>
+        <g fill="white" stroke="none"><circle cx="32" cy="38" r="8"/><circle cx="67" cy="29" r="9"/><circle cx="76" cy="45" r="4"/></g>
+        <path d="M43 72V75M57 72V75"/>`,
+      pine:`<path d="M49 77V91" stroke-width="12"/><path d="M50 7L22 41H33L12 70Q50 88 88 70L67 41H78Z" fill="url(#nut-mint)" stroke="#377731"/>
+        <path d="M32 41Q50 48 68 41" stroke="#3a8337" fill="none"/>${star(50,18,.65)}`,
+      bell:`<circle cx="50" cy="20" r="11" fill="#ffcf41"/><circle cx="50" cy="78" r="12" fill="#fa8336"/>
+        <path d="M21 56Q18 22 50 22T79 56L88 72Q51 86 12 72Z" fill="url(#nut-honey)"/><path d="M32 48Q32 38 42 35" stroke="#fffbb6" stroke-width="7" fill="none"/>`,
+      drum:`<path d="M13 39V70C14 92 86 92 87 70V39Z" fill="url(#nut-rose)"/><path d="M18 54L30 77L48 57L66 77L82 54" stroke="#ffef85" fill="none"/>
+        <ellipse cx="50" cy="39" rx="37" ry="16" fill="#fff4bc"/><path d="M9 10L39 35M91 10L61 35" stroke-width="6"/><g fill="#6ce0fb"><circle cx="39" cy="35" r="8"/><circle cx="61" cy="35" r="8"/></g>`,
+      note:`<path d="M33 76V21L83 9V67H76V31L40 40V76Z" fill="url(#nut-pool)"/><ellipse cx="25" cy="77" rx="15" ry="12" fill="url(#nut-rose)"/><ellipse cx="68" cy="65" rx="15" ry="12" fill="url(#nut-honey)"/>`,
+      rocket:`<g transform="rotate(37 50 50)"><path d="M44 71L50 96L58 71" fill="#ffb025"/><path d="M35 42Q15 52 19 82L50 61L81 82Q85 52 65 42" fill="#ff6369"/>
+        <path d="M37 74Q19 35 50 4Q81 35 63 74Z" fill="#fff9e8"/><path d="M36 25L50 4L64 25Z" fill="url(#nut-rose)"/><circle cx="50" cy="45" r="10" fill="url(#nut-pool)"/></g>`,
+      planet:`<g transform="rotate(-26 50 50)"><circle cx="50" cy="50" r="33" fill="url(#nut-pool)"/><path d="M18 40C-30 67 129 68 82 40C158 75-58 76 18 40Z" fill="#ffd260"/><circle cx="41" cy="33" r="7" fill="#dbffff" stroke="none"/></g>`,
+      star:`${star(50,50,2.15,'url(#nut-honey)')}<path d="M39 49V52M61 49V52M46 59Q50 63 54 59" fill="none"/>`,
+      jelly:`<path d="M25 58Q12 73 27 82M42 58Q31 74 44 90M59 58Q50 75 62 87M76 58Q67 73 79 78" fill="none" stroke="#a656bb" stroke-width="8"/>
+        <path d="M10 50C14-4 86-4 90 50Q90 66 69 58Q50 69 31 58Q10 66 10 50" fill="url(#sugar-pearl)"/><path d="M37 37V41M63 37V41M45 47Q50 52 55 47" fill="none"/>`,
+      starfish:`<g transform="rotate(22 50 50)">${star(50,50,2.12,'#ff8968')}<path d="M50 22V32M23 44L32 47M77 44L68 47M37 71L34 77M63 71L66 77" stroke="#ffeba0" stroke-width="5"/><circle cx="50" cy="52" r="7" stroke="none" fill="#ffe891"/></g>`,
+      whale:`<path d="M69 58Q92 53 79 34Q90 31 94 40Q98 84 47 84Q6 84 6 56C6 20 65 17 69 58Z" fill="url(#nut-pool)"/>
+        <path d="M9 65Q25 80 62 65Q71 76 58 83Q16 90 9 65Z" fill="#efffff"/><circle cx="28" cy="53" r="5"/>
+        <path d="M35 20Q32 8 24 10M41 19Q48 6 55 12" stroke="#258eda" stroke-width="6" fill="none"/>`,
+      palette:`<path d="M77 59Q98 51 86 30C59-9 2 15 10 59Q15 96 56 90Q77 87 63 70Q57 60 77 59Z" fill="#ffd891"/>
+        <circle cx="43" cy="65" r="9" fill="#fffbe0"/><g stroke="none">
+        ${['#fa4865','#55b84e','#369efa','#9c59ed'].map((c,i)=>`<circle cx="${[26,36,56,74][i]}" cy="${[48,30,24,39][i]}" r="8" fill="${c}"/>`).join('')}</g>`,
+      brush:`<path d="M34 58L73 9Q91-1 89 18L50 68Z" fill="url(#nut-honey)"/><path d="M31 50L49 68Q47 91 7 89Q19 79 17 68T31 50Z" fill="url(#nut-rose)"/>
+        <path d="M27 47L40 34L64 54L51 69Z" fill="#daf7ff"/><path d="M35 40L57 59" stroke="#5a8fb1"/>`,
+      rainbow:`<path d="M12 68C12-1 88-1 88 68Z" fill="url(#nut-rose)"/>
+        <path d="M24 67C24 16 76 16 76 67Z" fill="#ffd855"/><path d="M35 68C35 31 65 31 65 68Z" fill="#56d6e1"/>
+        <path d="M9 80Q-2 69 12 62Q21 44 33 62Q48 65 43 79Z M57 79Q50 65 66 62Q78 46 87 62Q103 70 91 80Z" fill="url(#nut-bun)"/>`,
+      football:`<circle cx="50" cy="50" r="40" fill="url(#nut-bun)"/><g fill="#454057" stroke="#454057">
+        <path d="M50 32L68 45L61 63H39L32 45ZM40 13L50 20L60 13M12 37L21 45L12 53M88 37L79 45L88 53M20 76L36 75L34 86M80 76L64 75L66 86"/>
+        <path d="M50 20V32M18 45H32M68 45H82M39 63L32 77M61 63L68 77" fill="none"/></g>`,
+      basketball:`<circle cx="50" cy="50" r="40" fill="url(#nut-fur)"/>
+        <g transform="rotate(24 50 50)" fill="none"><path d="M50 10V90M10 50H90M24 21Q52 49 24 79M76 21Q48 49 76 79"/></g>`,
+      tennis:`<circle cx="50" cy="50" r="40" fill="url(#nut-mint)"/>
+        <path d="M16 33Q53 44 45 86M53 14Q45 55 84 66" stroke="white" stroke-width="7" fill="none"/>`,
+      hat:`<ellipse cx="50" cy="76" rx="44" ry="14" fill="#aa75f4"/>
+        <path d="M22 72Q26 49 45 13Q53 1 78 21L58 26L79 72Q51 85 22 72Z" fill="#9060d6"/>
+        <path d="M26 58Q48 65 73 57L77 69Q49 76 23 68Z" fill="#ff9a39"/>${star(46,44,.7)}`,
+      potion:`<path d="M39 34V10H61V34C101 54 84 90 50 90C16 90-1 54 39 34Z" fill="#d8ffff"/>
+        <path d="M21 58Q35 49 50 58T79 58Q80 85 50 85T21 58Z" fill="#d45cdf" stroke="none"/>
+        <rect x="35" y="9" width="30" height="13" rx="3" fill="url(#nut-fur)"/><circle cx="44" cy="68" r="6" fill="#fff9ee" stroke="none"/>`,
+      wand:`<path d="M16 84L67 33" stroke-width="14"/><path d="M16 84L67 33" stroke="#a96af9" stroke-width="7"/>
+        ${star(67,33,1.61)}${sparkle(23,27,1.22,'#ff9c2b')}${sparkle(72,78,1,'#f951a2')}`,
+      gem:`<path d="M8 39L25 16H75L92 39L50 88Z" fill="url(#nut-pool)"/>
+        <path d="M32 39L50 16L68 39L50 88Z" fill="#81f6ff"/><path d="M10 39H90"/>${sparkle(34,37,1.3)}`,
+      crown:`<path d="M20 80L9 29L32 45L50 14L68 45L91 29L80 80Z" fill="url(#nut-honey)"/>
+        ${[10,50,90].map(x=>`<circle cx="${x}" cy="${x===50?14:29}" r="7" fill="url(#nut-rose)"/>`).join('')}
+        <path d="M20 67H80"/><path d="M50 41L61 54L50 67L39 54Z" fill="#61deef"/>`,
+      chest:`<rect x="10" y="21" width="80" height="63" rx="9" fill="url(#nut-fur)"/>
+        <path d="M11 49H89" stroke-width="9"/><path d="M23 23V82M77 23V82" stroke="#ffde60" stroke-width="8"/>
+        <rect x="38" y="41" width="24" height="24" rx="5" fill="url(#nut-honey)"/><path d="M50 50V56"/>${sparkle(71,21,1.39)}`,
+      gift:`<path d="M50 35Q6 29 26 12Q42 5 50 35Q58 3 77 13Q94 32 50 35Z" fill="url(#nut-honey)"/>
+        <rect x="16" y="40" width="68" height="48" rx="7" fill="url(#nut-rose)"/>
+        <rect x="10" y="31" width="80" height="21" rx="5" fill="url(#nut-rose)"/>
+        <path d="M42 32H58V88H42Z" fill="#ffdb46"/>${star(50,42,.81)}`,
+      fair:`<path d="M50 80V22M19 88H82" stroke-width="10"/><g fill="url(#nut-honey)">${[0,90,180,270].map(a=>`<path transform="rotate(${a} 50 44)" d="M50 44V5L30 18L37 38Z" fill="url(#nut-${a%180?'rose':'honey'})"/>`).join('')}</g><circle cx="50" cy="44" r="10" fill="#ffe6a3"/>`,
+      shield:`<path d="M50 8Q65 20 87 21Q91 73 50 91Q9 74 13 21Q36 19 50 8Z" fill="url(#nut-pool)" stroke="#1d599c"/>${star(50,48,1.18)}`,
+    };
+    const defs = Object.entries(icons).map(([key,body])=>`<g id="tc-${key}" fill="#553328" stroke="#824220" stroke-width="4.3">${body}</g>`).join('');
+    return `<svg width="0" height="0" aria-hidden="true"><defs>${paint}${defs}</defs></svg>`;
+  }
+
+  function townKid(side,joy=false) {
+    const bear = side==='red', fur = bear?'url(#nut-fur)':'url(#nut-bun)';
+    const rim = bear?'#773120':'#8c5258';
+    const around = draw => [1,-1].map(dir=>`<g transform="translate(50 0) scale(${dir} 1)">${draw}</g>`).join('');
+    return `<g stroke="${rim}" stroke-width="3" fill="${fur}">
+      ${around(`<ellipse cx="17" cy="88" rx="12" ry="8"/><ellipse cx="30" cy="73" rx="9" ry="10"/>`)}
+      <ellipse cx="50" cy="75" rx="26" ry="18" fill="url(#sugar-${side})"/>
+      <path d="M32 72L50 87L68 71" fill="#fff8ce" stroke="none"/>
+      ${around(bear?`<circle cx="27" cy="27" r="16"/><circle cx="27" cy="27" r="9" fill="#a34c31" stroke="none"/>`:
+        `<g transform="rotate(16 15 37)"><rect x="6" y="0" width="20" height="51" rx="10"/><path d="M16 11V33" stroke="#ff96a6" stroke-width="8"/></g>`)}
+      <path d="M9 53Q11 ${bear?11:21} 50 ${bear?12:22}Q90 ${bear?11:21} 91 53Q99 80 50 79Q1 80 9 53Z"/>
+      <ellipse cx="50" cy="62" rx="19" ry="13" fill="#fff4d5" stroke="none"/>
+      ${around(`<ellipse cx="28" cy="59" rx="8" ry="4" fill="#ff7d7c" stroke="none"/>
+        ${joy?'<path d="M10 51Q17 40 24 51" stroke="#492832" stroke-width="4" fill="none"/>':'<g stroke="none"><use href="#jelly-eye" transform="translate(17 48) scale(1.16)"/></g>'}`)}
+      <path d="M45 56Q50 53 55 56Q55 62 50 62Q45 61 45 56" fill="${bear?'#4b2826':'#ed7870'}" stroke="none"/>
+      <path d="M43 64Q45 69 50 64Q56 69 58 64" fill="none" stroke="#682932" stroke-width="2.2"/>
+      <g transform="rotate(-12 50 22)"><path d="M21 28Q19 5 47 6Q67 6 74 26Z" fill="url(#sugar-${side})"/>
+        <path d="M19 30Q48 17 83 24Q94 30 73 32Q43 28 19 36Z" fill="url(#sugar-${side})"/>
+        ${star(49,16,.43,'#ffe776')}</g>
+    </g>`;
+  }
+
+  function townShop(side,level) {
+    const big = level===2, color = side==='red'?'#f44b42':'#3987fb';
+    const roof = big ? 33 : 24;
+    return `<g stroke-width="4" stroke="#7f4226" fill="#ffe3a2">
+      ${big?`<path d="M19 52V25H80V52"/><path d="M7 31L48 5Q51 3 55 6L94 31Z" fill="url(#sugar-${side})"/>
+        <circle cx="50" cy="24" r="9" fill="#fffaad"/>`:''}
+      <path d="M16 86V44H84V86Z"/><path d="M26 73V49H74V73" fill="#773c33"/>
+      ${big?'<path d="M39 86V60Q50 50 61 60V86Z" fill="#985937"/><path d="M66 61H75V75H66ZM25 61H34V75H25Z" fill="#89eaff"/>':
+      '<path d="M13 87V69H87V87Z" fill="#f9ae46"/><circle cx="35" cy="63" r="9" fill="#8cde4e"/><circle cx="51" cy="62" r="10" fill="#ff7642"/>'}
+      <path d="M9 87H91" stroke-width="8"/>
+      <path d="M4 46L15 ${roof}H85L96 46V52Q86 66 77 52Q68 65 59 52Q50 65 41 52Q31 65 23 52Q13 65 4 52Z" fill="${color}"/>
+      <path d="M24 46L30 ${roof+2}H44L41 46V52Q33 62 24 52ZM59 46L56 ${roof+2}H70L76 46V52Q68 62 59 52Z" fill="#fffeda" stroke="none"/>
+      <path d="M6 46H94" stroke="#712b253d" stroke-width="3"/></g>`;
+  }
+
+  function townIsland() {
+    const tree = (x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">
+      <ellipse rx="23" ry="6" fill="#568a4280"/><path d="M0 0V-29" stroke="#8d4e29" stroke-width="11"/>
+      <path d="M-22-30Q-23-78 0-78Q21-78 23-30Q16-11 0-12Q-17-12-22-30" fill="url(#nut-mint)" stroke="#458d48" stroke-width="3"/>
+      <path d="M-12-50Q-11-61-6-65" fill="none" stroke="#eeff9b" stroke-width="5"/></g>`;
+    return svg(`${cloud(-144,21,.85)}${cloud(395,26,1.1)}${cloud(589,12,1.53)}
+      ${sparkle(380,241,1.15)}${sparkle(-66,243,.9)}${sparkle(557,209,1.2)}
+      ${cloud(-8,22,1.2)}${cloud(205,43,1.4)}${cloud(85,49,.7,'#ddfbff')}
+      <path d="M-320 128Q-223 51-141 89T0 106Q64 55 150 108Q221 44 300 93Q357 132 445 82T620 97T940 106Q1027 58 1150 99T1470 93T1800 103H3200V144H-320Z" fill="#6bc699"/>
+      <path d="M-320 100Q-221 71-150 98T0 115Q58 83 156 122Q229 84 300 104Q379 71 462 111T640 96T940 101Q1080 126 1170 111T1440 93T1800 114H3200V161H-320Z" fill="#99df71"/>
+      <defs><pattern id="tc-waves" width="360" height="224" patternUnits="userSpaceOnUse">
+        <path d="M46 48q10 6 19 0t19 0M225 146q10 6 19 0t19 0M153 182h19M300 81h30" fill="none" stroke="#cbffff" opacity=".55" stroke-width="3"/>
+        <path d="M29 159q19-17 33 0l9-6v12l-9-6q-14 17-33 0M176 69q-12-10-21 0l-6-4v8l6-4q9 10 21 0" fill="#18adc9" opacity=".32"/>
+        ${sparkle(272,27,.68,'#bdffff')}${sparkle(105,136,.54,'#a3ffff')}
+      </pattern></defs>
+      <path d="M-320 129H3200V1800H-320Z" fill="#41d6db"/>
+      <path d="M-320 129H3200V1800H-320Z" fill="url(#tc-waves)"/>
+      <g class="tide-lines" fill="none" stroke="#b0ffff" stroke-width="3">
+        <path d="M-154 176H-99M-52 188H-18M340 178H382M459 150H532M387 272H449M602 254H683M-4 154H31M51 143H89M272 143H301M13 212H64M227 219H275M170 235H212M21 252H47"/>
+        <ellipse cx="151" cy="175" rx="139" ry="47" fill="#72e7db"/></g>
+      <ellipse cx="151" cy="171" rx="132" ry="45" fill="#dc954f" stroke="#fffad4" stroke-width="5"/>
+      <ellipse cx="151" cy="165" rx="132" ry="41" fill="#a2de4e" stroke="#fee381" stroke-width="7"/>
+      <ellipse cx="138" cy="157" rx="94" ry="30" fill="#cdec5b"/>
+      <path d="M113 206Q211 188 155 164L179 155Q246 184 185 205Z" fill="#fff0ad"/>
+      ${tree(60,151,.92)}${tree(86,142,1.15)}${tree(249,156,.9)}
+      <g class="town-mill" stroke="#884526" stroke-width="3">
+        <ellipse cx="155" cy="172" rx="62" ry="12" stroke="none" fill="#3a812c66"/>
+        <path d="M101 167L116 99H184L201 167Q148 182 101 167Z" fill="#fff5cb"/>
+        <path d="M188 110L201 167L182 172L170 110Z" fill="#efb564" stroke="none"/>
+        <path d="M103 154Q150 166 197 154L201 167Q147 183 101 167Z" fill="#ed6b4e"/>
+        <path d="M136 173V151A14 14 0 0 1 164 151V174Z" fill="#af622e"/>
+        <path d="M110 147L117 120H130L128 147ZM174 146L170 120H183L190 146Z" fill="#6ad8ed"/>
+        <path d="M96 111Q112 75 150 54Q192 78 205 111Q150 121 96 111Z" fill="url(#nut-rose)"/>
+        <path d="M104 99Q150 106 197 99" stroke="#ffc553" fill="none"/>
+        <g class="town-sails">${[0,90,180,270].map(a=>`<g transform="rotate(${a+32} 150 108)">
+          <path d="M150 108V43" stroke-width="6"/>
+          <path d="M150 44H169L164 84L150 93Z" fill="#fffeea"/><path d="M152 55H167M152 68H166M152 80H165" stroke="#e5ac59" stroke-width="2.5"/></g>`).join('')}</g>
+        <circle cx="150" cy="108" r="11" fill="url(#nut-honey)"/></g>
+      ${tree(43,171,.68)}${tree(225,169,1.2)}${tree(252,176,.6)}
+      ${flower(78,182,.59,'#fff')}${flower(59,174,.45,'#ff9aba')}${flower(215,179,.63,'#fff')}
+      ${sparkle(18,187,.93)}${sparkle(274,107,1.2)}${sparkle(248,228,1)}`, '0 0 300 300','town-island');
+  }
+
+  function townCard() {
+    return svg(`<ellipse cx="121" cy="191" rx="124" ry="43" fill="#ceec64"/>
+      <g transform="translate(98 43) scale(1.54)">${townShop('blue',2)}</g>
+      <g transform="translate(-7 23) rotate(-7 77 108) scale(1.85)">${townKid('red',true)}</g>
+      <use href="#tc-acorn" transform="translate(112 109) rotate(17 48 41)"/>
+      ${sparkle(209,98,1.38)}${sparkle(16,130,1.13)}`, '0 0 240 220','tile-art');
+  }
+
+  function townFinale(mood,winner) {
+    if (mood!=='win') {
+      return svg(`<g class="celebrant"><g transform="translate(1 -12) scale(2.38)">${townKid('red',mood==='draw')}</g>
+        ${mood==='hug'?heart():star(120,195,2.5)}
+        <g class="left-arm">${paw(68,185,'#f7b465',-32)}</g>
+        <g class="right-arm">${paw(172,185,'#f7b465',32)}</g></g>
+        ${sparkle(20,135,1.45)}${sparkle(215,39,1.42)}`, '-18 -20 276 280','finale');
+    }
+    const [a,b,c,d] = winBeats.town;
+    return svg(`<g data-mayor="${winner}">
+      ${cloud(-30,28,1.57)}${cloud(225,21,1.4)}
+      <ellipse cx="168" cy="249" rx="260" ry="115" fill="#a7dc57"/>
+      ${[-2,230].map((x,i)=>`<g transform="translate(${x} ${i?86:70}) scale(1.1)">
+        <g class="new-store" style="--pop:${i?b:a}s">${townShop(winner,2)}</g></g>`).join('')}
+      <ellipse cx="166" cy="208" rx="97" ry="15" fill="#779629"/>
+      <g transform="translate(70 24) scale(1.95)"><g class="new-store" style="--pop:${c}s">${townKid(winner,true)}</g></g>
+      <g transform="translate(125 130) scale(.86)"><g class="nut-prize" style="--pop:${d}s">
+        <use href="#tc-acorn"/>${star(50,70,.76,'#ffffa1')}${sparkle(85,36,1.54)}</g></g>
+      ${[23,63,94,235,267,314].map((x,i)=>`<g transform="translate(${x} -25) rotate(${i*21-50}) scale(.32)">
+        <use class="nut-rain" href="#tc-acorn" style="--delay:${d+i*.17}s"/></g>`).join('')}
+      ${sparkle(62,64,1.4)}${sparkle(257,55,1.6)}</g>`, '0 0 336 242','finale');
+  }
+
   function avatar(game) {
+    if (game==='town') return svg(townKid('red'),'0 0 100 100','avatar');
     if (game==='crab' || game==='mushroom') return svg(wildKid(game,'red'),'0 0 100 100','avatar');
     if (game === 'ice') return svg(penguin('orange'),'0 -2 100 112','avatar');
     if (game === 'halma') return svg(frog('g'),'0 0 100 100','avatar');
@@ -822,6 +1059,7 @@ const Art = (() => {
   }
 
   function picture(game) {
+    if (game==='town') return townCard();
     if (game==='crab' || game==='mushroom') return wildCard(game);
     if (game==='ice') return iceCard();
     if (game === 'halma') return svg(frogCard(),'0 0 260 207','tile-art');
@@ -857,6 +1095,7 @@ const Art = (() => {
     ice: [.1, .72, .92, 1.22],
     crab: [.1, .54, .89, 1.18],
     mushroom: [.13, .32, .54, 1.16],
+    town: [.12,.35,.67,1.14],
   };
 
   function fiveStars(winner) {
@@ -1015,6 +1254,7 @@ const Art = (() => {
   }
 
   function finale(game, mood, winner, rank = 6) {
+    if (game==='town') return townFinale(mood,winner);
     if (game==='crab' || game==='mushroom') return wildEnd(game,mood,winner);
     if (game === 'ice') return iceParty(mood,winner ?? 'orange');
     if (game === 'halma') return frogFestival(mood,winner ?? 'g');
@@ -1135,6 +1375,7 @@ const Art = (() => {
     skyKit, skyFace, skyWorld, flipPath, flipTiming,
     frogKit, frog, lilyPond, pondCorner,
     iceKit, penguin, iceWorld, wildKit, wildKid, wildWorld,
+    townKit, townKid, townShop, townIsland,
   };
 })();
 

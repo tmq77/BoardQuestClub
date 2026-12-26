@@ -52,59 +52,41 @@
         ['局面重复三次或六十回合没吃子，和棋。', 'jú miàn chóng fù sān cì huò liù shí huí hé méi chī zǐ, hé qí'],
       ],
     },
+    reversi: {
+      name: '日月翻翻棋', pinyin: 'rì yuè fān fān qí', friend: '小太阳', reading: 'xiǎo tài yáng',
+      rules: [
+        ['太阳先走，点星星放一颗。','tài yáng xiān zǒu, diǎn xīng xing fàng yì kē'],
+        ['两头夹住对手，中间的棋子就翻面。','liǎng tóu jiā zhù duì shǒu, zhōng jiān de qí zǐ jiù fān miàn'],
+        ['横着、竖着、斜着都行，中间不能空。','héng zhe, shù zhe, xié zhe dōu xíng, zhōng jiān bù néng kōng'],
+        ['每次至少翻一颗。没地方下，就等一轮。','měi cì zhì shǎo fān yì kē, méi dì fang xià, jiù děng yì lún'],
+        ['都不能下就数一数，谁的棋子多谁赢！','dōu bù néng xià jiù shǔ yi shǔ, shéi de qí zǐ duō shuí yíng'],
+      ],
+    },
   };
   const levels = {
     easy: ['新手', 'xīn shǒu'], normal: ['进阶', 'jìn jiē'], hard: ['挑战', 'tiǎo zhàn'],
   };
   const sides = {
+    sun: ['太阳', 'tài yáng'], moon: ['月亮', 'yuè liang'],
     r: ['红方', 'hóng fāng'], b: ['黑方', 'hēi fāng'], w: ['白方', 'bái fāng'],
     0: ['红队', 'hóng duì'], 1: ['黄队', 'huáng duì'], 2: ['蓝队', 'lán duì'], 3: ['绿队', 'lǜ duì'],
   };
   const sideName = side => game === 'jungle' && side === 'b' ? ['蓝方', 'lán fāng'] : sides[side];
   const teams = ['#ed5658', '#eda31c', '#2784ed', '#19ae80'];
   let game, state, mode, level;
+  let skySize = 6, flipping = false;
   let selected, hint, timer, message;
   let soundOn = true;
-  let audio;
+  let audio, sounds;
   try { soundOn = localStorage.getItem('clubSound') !== 'off'; } catch {}
 
-  function tone(start, frequency, { end = frequency, volume = .075, duration = .32 } = {}) {
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.frequency.setValueAtTime(frequency, start);
-    if (end !== frequency) oscillator.frequency.exponentialRampToValueAtTime(end, start + duration * .5);
-    gain.gain.setValueAtTime(.001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + Math.min(.012, duration * .04));
-    gain.gain.exponentialRampToValueAtTime(.001, start + duration);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + duration + .02);
-  }
-
-  function chime(notes, gap = .09) {
-    if (!soundOn || !audio) return;
-    notes.forEach((note, i) => tone(audio.currentTime + i * gap, note));
+  function playSound(event, reply = false) {
+    if (soundOn) sounds?.play(game, event, reply);
   }
 
   function captureSound() {
-    if (!soundOn || !audio) return;
-    const hit = audio.currentTime;
-    if (game === 'jungle') {
-      if (Games.jungle.water(state.last[1])) {
-        tone(hit, 390, { end:760, duration:.12, volume:.11 });
-        tone(hit + .07, 610, { end:1320, duration:.15, volume:.075 });
-      } else {
-        tone(hit, 480, { end:175, duration:.12, volume:.11 });
-        tone(hit + .055, 380, { end:710, duration:.14, volume:.075 });
-      }
-      tone(hit + .12, 1270, { end:1360, duration:.22, volume:.044 });
-      return;
-    }
-    // 两下短促的木棋碰撞，接一声轻轻的星星音。
-    tone(hit, 620, { end:230, duration:.10, volume:.13 });
-    tone(hit, 1450, { end:830, duration:.044, volume:.052 });
-    tone(hit + .05, 390, { end:250, duration:.088, volume:.077 });
-    tone(hit + .08, 1120, { end:1180, duration:.28, volume:.05 });
+    const water = game === 'jungle' && Games.jungle.water(state.last[1]);
+    playSound(water ? 'splash' : 'capture');
   }
 
   function control(action, symbol, name) {
@@ -132,6 +114,7 @@
   }
 
   function closeDialog() {
+    sounds?.stop();
     if (dialog.open) dialog.close();
     dialog.replaceChildren();
   }
@@ -159,6 +142,20 @@
     </section>`;
   }
 
+  function boardSizes() {
+    return `<div class="modes sizes" role="group" aria-label="棋盘大小">
+      ${[6,8].map(n => `<button data-size="${n}" aria-pressed="${skySize === n}">
+        <span>${n}×${n}</span>${n === 6 ? label('启蒙','qǐ méng') : label('标准','biāo zhǔn')}</button>`).join('')}
+    </div>`;
+  }
+
+  function skyGuide() {
+    return `<div class="sky-guide" aria-label="太阳夹住月亮，把月亮变成太阳">
+      ${Art.skyFace('sun')}${Art.skyFace('moon')}${Art.skyFace('sun')}
+      <b>➜</b>${Art.skyFace('sun').repeat(3)}
+    </div>`;
+  }
+
   function setup() {
     const entry = games[game];
     const local = game === 'flight' ? label('同屏四人','tóng píng sì rén') : label('同屏两人','tóng píng liǎng rén');
@@ -175,12 +172,13 @@
         <button data-mode="solo" aria-pressed="${mode === 'solo'}">${icon('solo')}${label('和电脑玩','hé diàn nǎo wán')}</button>
         <button data-mode="local" aria-pressed="${mode === 'local'}">${icon('local')}${local}</button>
       </div>
-      <div class="level-group" ${mode === 'local' && game === 'flight' ? 'hidden' : ''}>
+      ${game === 'reversi' ? boardSizes() : ''}
+      <div class="level-group" ${mode === 'local' && (game === 'flight' || game === 'reversi') ? 'hidden' : ''}>
         <h3>${label('选择难度','xuǎn zé nán dù')}</h3>
         <div class="levels" role="group" aria-label="难度">${choices}</div>
       </div>
       ${action('start', icon('play') + label('开始对局','kāi shǐ duì jú'), 'primary')}
-    </div>`, 'setup');
+    </div>`, game === 'reversi' ? 'setup sky-setup' : 'setup');
   }
 
   function help() {
@@ -188,6 +186,7 @@
       ${control('dismiss','close','关闭')}
       <h2 id="dialog-title">${label('怎么玩','zěn me wán')}</h2>
       ${game === 'jungle' ? animalGuide() : ''}
+      ${game === 'reversi' ? skyGuide() : ''}
       <ul>${games[game].rules.map(rule => `<li>${label(...rule)}</li>`).join('')}</ul>
       ${action('dismiss', label('知道啦','zhī dào la'),'primary')}
     </div>`);
@@ -327,7 +326,100 @@
     target.append(burst);
   }
 
+  function skyTurn(busy, active) {
+    const scores = Games.reversi.count(state);
+    const other = active === 'sun' ? 'moon' : 'sun';
+    let prompt;
+    if (flipping) {
+      scores[active] -= state.flips.length + 1;
+      scores[other] += state.flips.length;
+      prompt = label(...sideName(active)) + label(`翻了 ${state.flips.length} 颗！`, `fān le ${state.flips.length} kē`);
+    } else if (state.winner) prompt = status(false);
+    else if (state.passed && hint === null) {
+      prompt = label(...sideName(state.passed)) + label('停一步','tíng yí bù') +
+        label(...sideName(active)) + label('再下','zài xià');
+    } else if (busy) prompt = label('月亮在想啦','yuè liang zài xiǎng la');
+    else if (hint !== null) {
+      const count = Games.reversi.flipsAt(state, hint).length;
+      prompt = label(`这里能翻 ${count} 颗`, `zhè lǐ néng fān ${count} kē`);
+    } else {
+      prompt = label('点星星，放','diǎn xīng xing, fàng') + label(...sideName(active));
+    }
+    const players = ['sun','moon'].map(side => `<div class="sky-score ${side}" ${side === active ? 'aria-current="true"' : ''}>
+      ${Art.skyFace(side)}${label(...sideName(side))}<b data-count="${side}">${scores[side]}</b></div>`).join('');
+    return `<div class="turn sky-turn" role="status"><div class="sky-scores">${players}</div>
+      <div class="sky-prompt">${prompt}</div></div>`;
+  }
+
+  function skyCoin(side, path, drop) {
+    const { duration, contact } = Art.flipTiming;
+    const style = path ? `--axis:${path.axis};--wait:${path.delay}ms;--spin:${duration}ms;--land:${path.delay + duration*contact}ms` : '';
+    const back = side === 'sun' ? 'moon' : 'sun';
+    const edge = path ? Array.from({length:7},(_,i) => `<i style="--layer:${i-3}"></i>`).join('') : '';
+    return `<span class="orb ${side} ${path ? 'turning' : drop ? 'dropping' : ''}" style="${style}">
+      <span class="orb-lift"><span class="orb-disc">
+        ${path ? Art.skyFace(back,'orb-back') + edge : ''}${Art.skyFace(side,'orb-front')}
+      </span></span>
+      ${path || drop ? `<span class="orb-impact"></span>` + svg(
+        `${Art.sparkle(3,32,.94)}${Art.sparkle(90,16,1.26,'#ffef8a')}${Art.sparkle(72,96,.62)}`,
+        '0 0 100 100','orb-glints') : ''}
+    </span>`;
+  }
+
+  function skyBoard(busy) {
+    const { size, last, flips } = state;
+    const preview = hint === null ? [] : Games.reversi.flipsAt(state, hint);
+    const cells = state.board.map((piece, at) => {
+      const row = Math.floor(at / size), col = at % size;
+      const classes = ['point'];
+      if ((row+col)%2) classes.push('pale');
+      let name = '空位', token = '';
+      if (piece) {
+        const path = flipping && flips.includes(at) ? Art.flipPath(size, last, at) : null;
+        name = sideName(piece)[0];
+        if (at === last) {
+          name += ' 上一步';
+          classes.push('latest');
+        }
+        if (preview.includes(at)) classes.push('will-flip');
+        token = skyCoin(piece, path, flipping && at === last);
+      } else if (!busy) {
+        const count = Games.reversi.flipsAt(state, at).length;
+        if (count) {
+          name = `星星 可翻 ${count} 颗`;
+          classes.push('playable');
+          if (hint === at) classes.push('recommended');
+          token = svg('<use href="#wish-star"/>','-22 -22 44 44','move-star');
+        }
+      }
+      return `<button class="${classes.join(' ')}" data-at="${at}" aria-label="${row+1} 行 ${col+1} 列 ${name}">${token}</button>`;
+    }).join('');
+    const gems = Array.from({length:4},() => svg('<use href="#wish-star"/>','-22 -22 44 44','rim-star')).join('');
+    return `<div class="frame">${gems}<div class="board reversi" style="--n:${size}" role="group"
+      aria-label="${size} 乘 ${size} 日月翻翻棋棋盘" aria-busy="${busy}">${cells}</div></div>`;
+  }
+
+  function flipCoins() {
+    const { size, flips, last, board } = state;
+    const side = board[last];
+    const waves = 1 + Math.max(...flips.map(at => Art.flipPath(size, last, at).wave));
+    const { start, step, duration } = Art.flipTiming;
+    playSound('flip', { moon:side === 'moon', waves, timing:Art.flipTiming });
+    // 落地光圈出现时更新计分。同一排多颗棋子也只在最后一颗落稳后换手。
+    const own = app.querySelector(`[data-count="${side}"]`);
+    const foe = app.querySelector('.sky-score:not([aria-current]) b');
+    for (const ring of app.querySelectorAll('.orb-impact')) {
+      ring.addEventListener('animationstart', () => {
+        own.textContent = Number(own.textContent) + 1;
+        if (ring.closest('.turning')) foe.textContent = Number(foe.textContent) - 1;
+      }, { once:true });
+    }
+    const settle = start + (waves-1)*step + duration*Art.flipTiming.contact;
+    timer = setTimeout(() => play(), settle + 305);
+  }
+
   function board(busy) {
+    if (game === 'reversi') return skyBoard(busy);
     if (game === 'flight') return flightBoard(busy);
     if (game === 'jungle') return jungleBoard(busy);
     const chess = game === 'xiangqi';
@@ -536,21 +628,22 @@
   function play(moved = false) {
     clearTimeout(timer);
     const finished = state.winner !== null;
-    const busy = !finished && mode === 'solo' && state.turn !== Games.human[game];
+    flipping = moved && game === 'reversi' && !lowMotion.matches;
+    const busy = flipping || (!finished && mode === 'solo' && state.turn !== Games.human[game]);
     const entry = games[game];
     let controls;
-    if (finished) controls = action('result',label('看结果','kàn jié guǒ'),'primary');
+    if (finished && !flipping) controls = action('result',label('看结果','kàn jié guǒ'),'primary');
     else if (game === 'flight') controls = flightActions(busy);
     else controls = level === 'hard' ? '' : action('hint',icon('hint') + label('看提示','kàn tí shì'),'hint');
-    const side = state.winner ?? state.turn;
+    const side = flipping ? state.board[state.last] : state.winner ?? state.turn;
     const color = teams[side] || { b:game === 'jungle' ? '#2784ed' : '#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
     const portrait = game === 'jungle' && selected !== null ? Art.animal(state.board[selected][1], 'avatar') : avatar(game);
     app.innerHTML = `<section class="match ${game}" data-turn="${side}">
       <header>${control('leave','home','返回选棋')}
         <h1>${label(entry.name,entry.pinyin)}</h1>${volume()}</header>
-      <div class="turn" role="status">${portrait}
+      ${game === 'reversi' ? skyTurn(busy,side) : `<div class="turn" role="status">${portrait}
         <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
-      </div>
+      </div>`}
       ${board(busy)}
       <div class="tools">
         <div class="actions ${busy && !finished ? 'busy' : ''}">${controls}</div>
@@ -560,6 +653,8 @@
         </div>
       </div>
     </section>`;
+    if (busy) app.querySelector('.hint')?.setAttribute('disabled','');
+    if (flipping) return flipCoins();
     const captured = moved && state.captured;
     const leap = moved && game === 'jungle' && isLeap(...state.last);
     if (captured || moved && game === 'jungle') animateMove(captured);
@@ -569,14 +664,15 @@
     } else if (game === 'flight') {
       scheduleFlight(busy);
     } else if (busy) {
-      app.querySelector('.hint')?.setAttribute('disabled','');
-      timer = setTimeout(computer, (captured || leap) && !lowMotion.matches ? pause : 470);
+      const passed = game === 'reversi' && state.passed;
+      timer = setTimeout(computer, passed ? 1200 : (captured || leap) && !lowMotion.matches ? pause : 470);
     }
   }
 
   function start() {
     closeDialog();
-    state = Games[game].start();
+    if (game === 'reversi' && mode === 'local') level = 'easy';
+    state = game === 'reversi' ? Games.reversi.start(skySize) : Games[game].start();
     selected = hint = null;
     message = '';
     play();
@@ -585,10 +681,10 @@
   function move(...args) {
     if (!Games[game].play(state,...args)) return false;
     if (game === 'jungle' && isLeap(...state.last)) {
-      if (soundOn && audio && (!state.captured || !lowMotion.matches)) {
-        tone(audio.currentTime, 310, { end:820, volume:.054, duration:.25 });
-      }
-    } else if (!state.captured) chime([state.turn === Games.human[game] ? 392 : 523]);
+      if (!state.captured || !lowMotion.matches) playSound('jump');
+    } else if (game === 'reversi') {
+      if (lowMotion.matches) playSound('move', state.board[state.last] === 'moon');
+    } else if (!state.captured) playSound('move', state.turn === Games.human[game]);
     message = '';
     selected = hint = null;
     play(true);
@@ -638,10 +734,10 @@
       busy ? stage : label('转呀转…','zhuàn ya zhuàn'));
     if (!busy) {
       board.insertAdjacentHTML('beforeend', stage);
-      chime([392, 494, 587, 494, 659], .11);
+      if (!lowMotion.matches) playSound('roll');
     }
     timer = setTimeout(() => {
-      if (!busy) chime(state.dice === 6 ? [784, 988, 1175] : [784]);
+      if (!busy) playSound(state.dice === 6 ? 'six' : 'select');
       play();
     }, lowMotion.matches ? 160 : duration + (busy ? 60 : 210));
   }
@@ -691,7 +787,7 @@
     app.querySelector('.flight-info ruby').outerHTML = sameTeam
       ? label(`${name}回机场`, `${reading} huí jī chǎng`)
       : label('对手回机场','duì shǒu huí jī chǎng');
-    chime([659, 523, 392], .08);
+    playSound('hit');
   }
 
   function returnToAirport(board, turn, targets, busy) {
@@ -752,9 +848,9 @@
     const remaining = planes[turn].filter((pos, other) => other !== id && pos === from).length;
     if (from === -2 || !remaining) origin.remove();
     else origin.innerHTML = Art.planeToken(turn, null, remaining);
-    if (!busy) chime([523, 659, 784], .1);
+    if (!busy) playSound('move');
     function finish() {
-      if (next === 57) chime([784, 988, 1175]);
+      if (next === 57) playSound('land');
       play();
     }
     if (lowMotion.matches || !board.animate) {
@@ -798,7 +894,7 @@
 
   function showHint() {
     if (level === 'hard' || game === 'flight') return;
-    if (game === 'gomoku') hint = Games.gomoku.pick(state, 'hard');
+    if (game === 'gomoku' || game === 'reversi') hint = Games[game].pick(state, 'hard');
     else {
       const next = Games[game].pick(state, 'hard', selected) || Games[game].pick(state,'hard');
       if (next) [selected, hint] = next;
@@ -809,12 +905,20 @@
 
   function tapCell(at) {
     if (game === 'gomoku') return move(at);
+    if (game === 'reversi') {
+      if (!move(at) && !lowMotion.matches) {
+        for (const star of app.querySelectorAll('.move-star')) {
+          star.animate?.([{ scale:1 },{ scale:1.42 },{ scale:1 }], { duration:380, iterations:2 });
+        }
+      }
+      return;
+    }
     if (game !== 'xiangqi' && game !== 'jungle') return;
     if (state.board[at]?.[0] === state.turn) {
       selected = selected === at ? null : at;
       message = '';
       hint = null;
-      chime([660]);
+      playSound('select');
     } else if (selected !== null) {
       if (move(selected,at)) return;
       message = label('这里不能走','zhè lǐ bù néng zǒu');
@@ -834,31 +938,41 @@
     return `<div class="particles" aria-hidden="true">${elements}</div>`;
   }
 
+  function skyResult() {
+    const { sun, moon } = Games.reversi.count(state);
+    return `<div class="sky-result" aria-label="太阳 ${sun} 颗 月亮 ${moon} 颗">
+      ${Art.skyFace('sun')}${sun}<span>∶</span>${moon}${Art.skyFace('moon')}</div>`;
+  }
+
   function showResult() {
     const mood = Games.resultFor(game,mode,state.winner);
     const { friend, reading } = games[game];
+    const rank = game === 'jungle' && state.last ? Number(state.board[state.last[1]][1]) : 6;
     let title, caption;
     if (mood === 'win') {
       title = mode === 'local' ? label(...sideName(state.winner)) + label('赢啦！','yíng la') : label('你赢啦！','nǐ yíng la');
-      caption = label('送你一座小奖杯！','sòng nǐ yí zuò xiǎo jiǎng bēi');
-      chime([523,659,784,1047,1319,1568],.115);
+      if (game === 'gomoku') caption = label('五子连珠，星星亮啦！','wǔ zǐ lián zhū, xīng xing liàng la');
+      if (game === 'xiangqi') caption = label('咚咚锵，棋王登场！','dōng dōng qiāng, qí wáng dēng chǎng');
+      if (game === 'flight') caption = label('四架飞机都到家啦！','sì jià fēi jī dōu dào jiā la');
+      if (game === 'jungle') caption = label(...Art.animals[rank]) + label('戴上皇冠啦！','dài shàng huáng guān la');
+      if (game === 'reversi') caption = state.winner === 'sun' ? label('太阳跳起彩虹舞！','tài yáng tiào qǐ cǎi hóng wǔ') :
+        label('月亮戴上星星皇冠！','yuè liang dài shàng xīng xing huáng guān');
     } else if (mood === 'hug') {
       title = label('抱抱你！','bào bao nǐ');
       caption = label('这局电脑赢了','zhè jú diàn nǎo yíng le') + '，' + label('下局加油！','xià jú jiā yóu');
-      chime([659,587,523,659,784],.17);
     } else {
       title = label('打平啦！','dǎ píng la');
       caption = label(friend,reading) + label('和你击个掌！','hé nǐ jī ge zhǎng');
-      chime([523,784,659,880],.15);
     }
-    openDialog(`<div data-result="${mood}">
+    openDialog(`<div data-result="${mood}" data-scene="${game}">
       <div class="celebration">
-        <div class="beams"></div>${particles(mood)}
-        ${Art.finale(game,mood)}
+        ${mood !== 'win' || game === 'xiangqi' ? '<div class="beams"></div>' + particles(mood) : ''}
+        ${Art.finale(game, mood, state.winner, rank)}
       </div>
       ${control('dismiss','close','看棋盘')}
       <div class="result-text">
         <h2 id="dialog-title">${title}</h2>
+        ${game === 'reversi' && state.board ? skyResult() : ''}
         <p>${caption}</p>
         <div class="options">
           ${action('home',icon('home') + label('选棋','xuǎn qí'))}
@@ -866,6 +980,7 @@
         </div>
       </div>
     </div>`, 'result');
+    playSound(mood);
   }
 
   function dismiss() {
@@ -885,43 +1000,48 @@
     const data = button.dataset;
     if (data.action === 'sound') {
       soundOn = !soundOn;
+      if (!soundOn) sounds?.stop();
       try { localStorage.setItem('clubSound', soundOn ? 'on' : 'off'); } catch {}
       button.outerHTML = volume();
     }
     if (soundOn && !audio) {
       const Audio = window.AudioContext || window.webkitAudioContext;
-      if (Audio) audio = new Audio();
+      if (Audio) {
+        audio = new Audio();
+        sounds = createSounds(audio, Art.winBeats);
+      }
     }
-    if (audio?.state === 'suspended') audio.resume();
+    if (soundOn && audio?.state === 'suspended') audio.resume();
     if (data.game) {
       game = data.game;
       mode = 'solo';
       level = 'easy';
-      chime([523,784]);
+      playSound('enter');
       return setup();
     }
-    if (data.level || data.mode) {
+    if (data.level || data.mode || data.size) {
+      if (data.size) skySize = Number(data.size);
       mode = data.mode || mode;
       level = data.level || level;
-      dialog.querySelectorAll('[data-mode],[data-level]').forEach(option => {
-        const pressed = option.dataset.mode === mode || option.dataset.level === level;
+      dialog.querySelectorAll('[data-mode],[data-level],[data-size]').forEach(option => {
+        const pressed = option.dataset.mode === mode || option.dataset.level === level || Number(option.dataset.size) === skySize;
         option.setAttribute('aria-pressed',String(pressed));
       });
-      dialog.querySelector('.level-group').hidden = game === 'flight' && mode === 'local';
-      return chime([660]);
+      dialog.querySelector('.level-group').hidden = (game === 'flight' || game === 'reversi') && mode === 'local';
+      return playSound('select');
     }
     switch (data.action) {
-      case 'sound': return chime([523,784]);
+      case 'sound': return playSound('enter');
       case 'dismiss': return dismiss();
       case 'home': return home();
       case 'replay':
-      case 'start': chime([523,659,784]); return start();
+      case 'start': start(); return playSound('start');
       case 'leave': return state.winner === null ? confirmChange('home') : home();
       case 'reset': return state.winner === null ? confirmChange('replay') : start();
       case 'rules': return help();
       case 'result': return showResult();
     }
-    if (!state || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
+    if (!state || flipping || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
     if (data.action === 'hint') return showHint();
     if (data.action === 'roll') return roll();
     if (data.at != null) return tapCell(Number(data.at));
@@ -929,6 +1049,6 @@
     if (data.pick != null) return movePlane(Number(data.pick));
   });
 
-  document.querySelector('#landscape').innerHTML = Art.landscape();
+  document.querySelector('#landscape').innerHTML = Art.skyKit() + Art.skyWorld() + Art.landscape();
   home();
 })();

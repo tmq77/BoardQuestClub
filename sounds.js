@@ -1,0 +1,187 @@
+// 使用同一个 Web Audio 时钟安排短音效。提前离开结算画面时，未响的节拍也要取消。
+function createSounds(audio, winBeats) {
+  const active = new Set();
+  let noise;
+
+  function stop() {
+    for (const source of active) source.stop(audio.currentTime);
+    active.clear();
+  }
+
+  function envelope(source, input, at, duration, volume, attack) {
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+    input.connect(gain).connect(audio.destination);
+    active.add(source);
+    source.onended = () => active.delete(source);
+    source.start(at);
+    source.stop(at + duration);
+  }
+
+  function tone(at, hz, duration, volume, end = hz, wave = 'sine') {
+    const oscillator = audio.createOscillator();
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(hz, at);
+    if (end !== hz) oscillator.frequency.exponentialRampToValueAtTime(end, at + duration * .56);
+    envelope(oscillator, oscillator, at, duration, volume, Math.min(.009, duration * .06));
+  }
+
+  // 一小段白噪声经过不同的带通滤波，分别做成风声、木头敲击和鼓面触感。
+  function air(at, from, to, duration, volume, attack = .003) {
+    if (!noise) {
+      noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    const source = audio.createBufferSource();
+    source.buffer = noise;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + duration * .74);
+    source.connect(filter);
+    envelope(source, filter, at, duration, volume, attack);
+  }
+
+  function bell(at, hz) {
+    tone(at, hz, .42, .072);
+    tone(at, hz * 2.61, .16, .016);
+    tone(at, hz * 1.004, .37, .024);
+  }
+
+  function wood(at, hz) {
+    air(at, 2300, 840, .055, .13);
+    tone(at, hz, .13, .105, hz * .7, 'triangle');
+    tone(at, hz * 1.67, .074, .06, hz);
+  }
+
+  function drum(at, pitch) {
+    air(at, 1500, 260, .095, .16);
+    tone(at, 276 * pitch, .34, .135, 94 * pitch);
+    tone(at, 427 * pitch, .16, .061, 230 * pitch, 'triangle');
+  }
+
+  function chirp(at, hz) {
+    tone(at, hz, .16, .063, hz * 1.68);
+    tone(at + .085, hz * 1.5, .19, .051, hz * 1.14);
+  }
+
+  function whoosh(at, duration) {
+    air(at, 320, 2350, duration, .24, duration * .25);
+    tone(at, 235, duration, .036, 755, 'triangle');
+  }
+
+  // 短促的气泡声配合落子。多条线同时翻面时，每一圈只响一次。
+  function bubble(at, hz) {
+    tone(at, hz * .49, .13, .12, hz);
+    tone(at + .032, hz * 1.52, .215, .041, hz * 1.7);
+  }
+
+  function flip(now, { moon, waves, timing }) {
+    const hz = moon ? 568 : 692;
+    bubble(now + .14, hz * .73);
+    for (let i = 0; i < waves; i++) {
+      const launch = now + (timing.start + timing.step*i)/1000;
+      const touch = launch + timing.duration*timing.contact/1000;
+      air(launch, 480, 2230, .29, .093, .074);
+      tone(launch, 345 + i*55, .26, .043, 760 + i*55);
+      bubble(touch, hz * (1 + i*.18));
+    }
+  }
+
+  const voices = {
+    reversi: (at, pitch) => bubble(at, 792 * pitch),
+    gomoku: (at, pitch) => bell(at, 880 * pitch),
+    xiangqi: (at, pitch) => wood(at, 575 * pitch),
+    flight: (at, pitch) => tone(at, 415 * pitch, .25, .063, 830 * pitch, 'triangle'),
+    jungle: (at, pitch) => chirp(at, 690 * pitch),
+  };
+
+  function win(game, now) {
+    const beats = winBeats[game].map(offset => now + offset);
+    if (game === 'gomoku') {
+      beats.forEach((at, i) => bell(at, [587, 735, 882, 1175, 1470][i]));
+      tone(beats[4] + .08, 1764, .59, .03);
+    } else if (game === 'reversi') {
+      air(beats[0], 460, 2150, .63, .15, .14);
+      tone(beats[0], 230, .53, .073, 1140);
+      bubble(beats[1], 960);
+      bubble(beats[2], 690);
+      bubble(beats[3], 1290);
+      tone(beats[3], 1660, .74, .038, 1700);
+    } else if (game === 'xiangqi') {
+      beats.forEach((at, i) => drum(at, [1, 1.22, .88][i]));
+      const gong = beats[2];
+      air(gong, 3300, 1450, .43, .11);
+      [365, 543, 780, 1110].forEach((hz, i) => tone(gong, hz, 1.1 - .14*i, .063/(i+1), hz * .97));
+    } else if (game === 'flight') {
+      whoosh(beats[0], .93);
+      for (let i = 0; i < 10; i++) tone(beats[0] + i*.063, 143 + i*14, .09, .052, 102 + i*10, 'triangle');
+      tone(beats[1], 660, .38, .075, 990, 'triangle');
+      tone(beats[1] + .14, 1320, .53, .056);
+    } else {
+      beats.slice(0, 3).forEach((at, i) => {
+        tone(at, 450 - i*48, .16, .12, 154 + i*31);
+        air(at, 1520, 410, .13, .12);
+      });
+      chirp(beats[3], 815);
+      chirp(beats[3] + .19, 1050);
+      bell(beats[3] + .3, 1280);
+    }
+  }
+
+  function play(game, event, reply = false) {
+    const now = audio.currentTime;
+    const voice = voices[game] || voices.gomoku;
+    const pitch = reply ? .82 : 1;
+    switch (event) {
+      case 'enter': voice(now, 1); voice(now + .12, 1.25); break;
+      case 'select': voice(now, 1.18); break;
+      case 'start': voice(now, .8); voice(now + .11, 1.06); voice(now + .23, 1.42); break;
+      case 'flip': flip(now, reply); break;
+      case 'move':
+        if (game === 'reversi') bubble(now, 692 * pitch);
+        else if (game === 'gomoku') {
+          tone(now, 1030 * pitch, .14, .087, 940 * pitch);
+          tone(now, 2130 * pitch, .062, .027);
+        } else if (game === 'xiangqi') wood(now, 458 * pitch);
+        else if (game === 'flight') whoosh(now, .42);
+        else tone(now, 476 * pitch, .15, .103, 181 * pitch, 'triangle');
+        break;
+      case 'jump': tone(now, 310, .26, .06, 830); break;
+      case 'splash':
+        tone(now, 390, .12, .115, 760);
+        tone(now + .07, 610, .15, .08, 1320);
+        tone(now + .12, 1270, .22, .044, 1360);
+        break;
+      case 'capture':
+        if (game === 'xiangqi') {
+          wood(now, 620);
+          wood(now + .052, 362);
+          tone(now + .08, 1120, .28, .05, 1180);
+        } else {
+          tone(now, 480, .12, .11, 175);
+          tone(now + .055, 380, .14, .075, 710);
+          chirp(now + .12, 938);
+        }
+        break;
+      case 'roll':
+        [.01, .085, .18, .31, .48, .68].forEach((delay, i) => {
+          air(now + delay, 2800, 1230, .067, .15);
+          tone(now + delay, 716 - i*43, .083, .072, 356, 'triangle');
+        });
+        break;
+      case 'six': case 'land': voice(now, 1.1); voice(now + .1, 1.6); break;
+      case 'hit': tone(now, 890, .38, .074, 215, 'triangle'); air(now, 2100, 420, .31, .16); break;
+      case 'win': win(game, now); break;
+      case 'hug': voice(now, .86); voice(now + .21, .73); voice(now + .49, .92); break;
+      case 'draw': voice(now, .9); voice(now + .14, 1.2); voice(now + .35, 1); break;
+    }
+  }
+  return { play, stop };
+}
+
+if (typeof module !== 'undefined') module.exports = createSounds;

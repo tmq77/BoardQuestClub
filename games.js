@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r' };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -348,6 +348,139 @@ const Games = (() => {
 
   const jungle = { start:startJungle, play:playJungle, moves:jungleMoves, pick:pickJungle, water, den, trap };
 
+  // 日月翻翻棋。所有索引按行排列，太阳先走。
+  const otherSky = side => side === 'sun' ? 'moon' : 'sun';
+  function startReversi(size = 6) {
+    if (size !== 6 && size !== 8) throw new RangeError('棋盘只支持 6×6 和 8×8');
+    const board = Array(size * size).fill(null);
+    const first = (size / 2 - 1) * (size + 1);
+    board[first] = board[first + size + 1] = 'moon';
+    board[first + 1] = board[first + size] = 'sun';
+    return { size, board, turn:human.reversi, last:null, flips:[], passed:null, winner:null };
+  }
+
+  function flipsAt({ board, size, turn, winner }, at) {
+    if (winner || !Number.isInteger(at) || board[at] !== null) return [];
+    const flips = [];
+    const foe = otherSky(turn);
+    const row = Math.floor(at / size);
+    const col = at % size;
+    for (const [dy, dx] of directions) {
+      for (const dir of [-1, 1]) {
+        const start = flips.length;
+        for (let y = row + dy*dir, x = col + dx*dir; ; y += dy*dir, x += dx*dir) {
+          if (y < 0 || y >= size || x < 0 || x >= size || !board[y*size+x]) {
+            flips.length = start; // 没有己方棋子封住这一端。
+            break;
+          }
+          if (board[y*size+x] !== foe) break;
+          flips.push(y*size+x);
+        }
+      }
+    }
+    return flips;
+  }
+
+  function reversiMoves(state) {
+    const moves = [];
+    for (let at = 0; at < state.board.length; at++) {
+      if (flipsAt(state, at).length) moves.push(at);
+    }
+    return moves;
+  }
+
+  function skyCount({ board }) {
+    const scores = { sun:0, moon:0 };
+    for (const side of board) if (side) scores[side]++;
+    return scores;
+  }
+
+  function playReversi(state, at) {
+    const flips = flipsAt(state, at);
+    if (!flips.length) return false;
+    const { turn, board } = state;
+    state.last = at;
+    state.flips = flips;
+    state.passed = null;
+    board[at] = turn;
+    for (const cell of flips) board[cell] = turn;
+    state.turn = otherSky(turn);
+    if (board.some((_, i) => flipsAt(state, i).length)) return true;
+    state.turn = turn;
+    if (board.some((_, i) => flipsAt(state, i).length)) {
+      state.passed = otherSky(turn);
+    } else {
+      const { sun, moon } = skyCount(state);
+      state.winner = sun === moon ? 'draw' : sun > moon ? 'sun' : 'moon';
+    }
+    return true;
+  }
+
+  // 空角旁的格子容易送角。角已经有主人后，取消这项惩罚。
+  function skyScore({ board, size, winner }, side) {
+    const { sun, moon } = skyCount({ board });
+    const diff = side === 'sun' ? sun - moon : moon - sun;
+    if (winner) return Math.sign(diff) * 10000 + diff;
+    let score = diff * (board.length - sun - moon < 10 ? 4 : 1);
+    for (let i = 0; i < board.length; i++) {
+      if (!board[i]) continue;
+      const x = i % size, y = Math.floor(i/size);
+      const cx = x < size/2 ? 0 : size - 1, cy = y < size/2 ? 0 : size - 1;
+      const dx = Math.abs(cx - x), dy = Math.abs(cy - y);
+      let value = 0;
+      if (!dx && !dy) value = 90;
+      else if (dx <= 1 && dy <= 1 && !board[cy*size+cx]) value = dx && dy ? -24 : -12;
+      else if (!dx || !dy) value = 7;
+      score += board[i] === side ? value : -value;
+    }
+    return score;
+  }
+
+  function skySearch(state, side, depth, alpha, beta) {
+    if (state.winner) return skyScore(state, side);
+    const maximize = state.turn === side;
+    const moves = reversiMoves(state);
+    if (!depth) return skyScore(state, side) + (maximize ? 3 : -3) * moves.length;
+    let best = maximize ? -Infinity : Infinity;
+    for (const at of moves) {
+      const next = { ...state, board:state.board.slice() };
+      playReversi(next, at);
+      const score = skySearch(next, side, depth - 1, alpha, beta);
+      if (maximize) {
+        best = Math.max(best, score);
+        alpha = Math.max(alpha, best);
+      } else {
+        best = Math.min(best, score);
+        beta = Math.min(beta, best);
+      }
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function pickReversi(state, level) {
+    const moves = reversiMoves(state);
+    if (!moves.length) return null;
+    if (level === 'easy') return moves[Math.floor(Math.random() * moves.length)];
+    const empty = state.board.filter(cell => !cell).length;
+    let best = null, highest = -Infinity;
+    for (const at of moves) {
+      const next = { ...state, board:state.board.slice() };
+      playReversi(next, at);
+      const score = level === 'hard'
+        ? skySearch(next, state.turn, empty <= 6 ? empty - 1 : 2, highest, Infinity)
+        : skyScore(next, state.turn) + Math.random() * 8;
+      if (score > highest) {
+        highest = score;
+        best = at;
+      }
+    }
+    return best;
+  }
+  const reversi = {
+    start:startReversi, play:playReversi, pick:pickReversi, moves:reversiMoves, flipsAt, count:skyCount,
+  };
+
   function startFlight() {
     const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
     return { planes, turn: human.flight, dice: 0, winner: null };
@@ -458,7 +591,7 @@ const Games = (() => {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight, jungle };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

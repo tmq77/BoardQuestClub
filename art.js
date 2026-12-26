@@ -223,9 +223,9 @@ const Art = (() => {
       <path d="M12 40H18M62 40H68" stroke="#ff8893" stroke-width="6"/>`, '0 0 80 60');
   }
 
-  function aircraft() {
+  function aircraft(wing = '#f4604b') {
     return `<g stroke="${ink}" stroke-width="4">
-      <path d="M88 177Q-2 153 5 176Q16 198 82 198M152 177Q242 153 235 176Q224 198 158 198" fill="#f4604b"/>
+      <path d="M88 177Q-2 153 5 176Q16 198 82 198M152 177Q242 153 235 176Q224 198 158 198" fill="${wing}"/>
       <path d="M13 172L26 173M227 172L214 173" stroke="#ffb79a" stroke-width="5"/>
       <path d="M60 173Q61 166 76 165Q120 159 164 165Q179 166 180 173L159 206Q154 220 120 220T81 206Z" fill="#ffb832"/>
       <path d="M75 171Q120 165 165 171" fill="none" stroke="#ffe894" stroke-width="6"/>
@@ -262,12 +262,115 @@ const Art = (() => {
     '0 0 200 300', 'pond ' + side);
   }
 
+  // 棋盘、计分牌和剧场共用同一对小伙伴。每个棋子只引用一次图形。
+  function skyKit() {
+    const eyes = (x, y) => `<g transform="translate(${x} ${y})">
+      <ellipse rx="4.9" ry="6.4" fill="#542845"/><ellipse cy="2.5" rx="3.4" ry="2.4" fill="#87415a"/>
+      <circle cx="-1.6" cy="-2.5" r="2" fill="#fff"/><circle cx="1.4" cy="2" r=".95" fill="#fff8c7"/></g>`;
+    const smile = `<g fill="#ff746c"><ellipse cx="27" cy="58" rx="6.8" ry="4"/><ellipse cx="73" cy="58" rx="6.8" ry="4"/></g>
+      ${eyes(32.5,49.5)}${eyes(67.5,49.5)}
+      <path fill="#6b2c33" stroke="#783124" stroke-width="2.5" d="M42 57Q50 60 58 57C56 70 44 70 42 57Z"/>
+      <path d="M45 63Q50 59 55 63Q50 70 45 63" fill="#ff8a80"/>`;
+    const rays = Array.from({length:12},(_,i) => `<path transform="rotate(${i*30} 50 50)" d="M39 17 45 7Q50 -1 55 7L61 17 50 25Z" fill="url(#amber-ray)" stroke="#df6411" stroke-width="2"/>`).join('');
+    const starlet = (x,y,k) => `<g transform="translate(${x} ${y}) scale(${k})">
+      <path fill="url(#aurora-gold)" stroke="#e88721" stroke-width="2.6" d="M-4-14Q0-23 4-14L8-7L15-6Q24-5 17 2L12 7L13 14Q14 21 7 18L0 14L-7 18Q-14 21-13 14L-12 7L-17 2Q-24-5-15-6L-8-7Z"/>
+      <path d="M-6-5L-2-12" stroke="#ffffe2" stroke-width="4"/></g>`;
+    return `<svg width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+      <linearGradient id="amber-ray" x2=".2" y2="1">
+        <stop stop-color="#fff79b"/><stop offset=".43" stop-color="#ffb421"/><stop offset="1" stop-color="#fb6221"/></linearGradient>
+      <radialGradient id="aurora-gold" cx=".45" cy=".27" r=".71">
+        <stop stop-color="#fff999"/><stop offset=".55" stop-color="#ffda37"/><stop offset=".84" stop-color="#ffac23"/><stop offset="1" stop-color="#ff8727"/></radialGradient>
+      <radialGradient id="lunar-sky" cx=".44" cy=".24" r=".77">
+        <stop stop-color="#b699ff"/><stop offset=".6" stop-color="#7264ee"/><stop offset="1" stop-color="#463ead"/></radialGradient>
+      <radialGradient id="moonlight" cx=".32" cy=".33" r=".7">
+        <stop stop-color="#ffffff"/><stop offset=".63" stop-color="#d5fbff"/><stop offset="1" stop-color="#86ccff"/></radialGradient>
+      <linearGradient id="cotton" x2="0" y2="1">
+        <stop stop-color="#fff"/><stop offset=".44" stop-color="#fff7fc"/><stop offset="1" stop-color="#c9c9ff"/></linearGradient>
+      <g id="sky-sun">
+        <circle cx="50" cy="50" r="48" fill="#ffd06a" stroke="#fffcdf" stroke-width="3"/>
+        ${rays}<circle cx="50" cy="50" r="36" fill="url(#aurora-gold)" stroke="#df6617" stroke-width="2.3"/>
+        <path d="M20 38C25 23 39 17 52 18" stroke="#fffbba" stroke-width="4.5" fill="none"/>
+        <ellipse transform="rotate(-27 34 27)" cx="34" cy="27" rx="7" ry="3.4" fill="white" opacity=".86"/>
+        <circle cx="45" cy="23" r="2.1" fill="#fffef2"/>${smile}
+      </g>
+      <g id="sky-moon">
+        <circle cx="50" cy="50" r="48" fill="#a6baff" stroke="#f2f9ff" stroke-width="3"/>
+        <circle cx="50" cy="50" r="44" fill="url(#lunar-sky)" stroke="#5345bc" stroke-width="2.6"/>
+        <path fill="#40308f" d="M49 15A38 38 0 1 0 87 60Q87 55 82 57C53 74 30 42 52 21Q56 15 49 15Z"/>
+        <path fill="url(#moonlight)" stroke="#4644ae" stroke-width="2" d="M49 12A38 38 0 1 0 87 57Q87 52 83 54C54 69 31 39 52 18Q56 12 49 12Z"/>
+        <path fill="none" stroke="#fff" stroke-width="4" d="M18 46Q20 24 41 18"/>
+        <g transform="translate(4 24) scale(.72 .69)">${smile}</g>
+        <g transform="rotate(12 67 32)">${starlet(67,32,.68)}</g>
+        <path d="M51 30l2 4 3 1-3 1-2 4-1-4-3-1 3-1ZM83 40l1.3 3.4 3.5 1.6-3.5 1L83 49l-1-3-3-1 3-1.6Z" fill="#fffde3"/>
+        <circle cx="58" cy="48" r="2.5" fill="#fff"/>
+      </g>
+      <g id="wish-star">${starlet(0,0,1)}</g>
+    </defs></svg>`;
+  }
+
+  const skyFace = (side, cls = '') => svg(`<use href="#sky-${side}"/>`, '0 0 100 100', cls);
+
+  function rainbow() {
+    return ['#ff7797','#ffac67','#ffe55b','#76e8b5','#66c6ff','#aa92ff'].map((color, i) =>
+      `<path class="dream-band" stroke="${color}" fill="none" stroke-width="11" pathLength="1"
+        d="M${15+i*10} 164a${145-i*10} ${145-i*10} 0 0 1 ${290-20*i} 0"/>`).join('');
+  }
+
+  function skyPair() {
+    return `<g opacity=".92" transform="translate(4 5) scale(.77)">${rainbow()}</g>
+      <g transform="translate(119 22) rotate(11 55 55) scale(1.17)"><use href="#sky-moon"/></g>
+      <g transform="translate(7 49) rotate(-12 66 66) scale(1.36)"><use href="#sky-sun"/></g>
+      ${cloud(100,151,1.52,'url(#cotton)')}${cloud(1,174,1.11,'url(#cotton)')}
+      ${star(114,176,.8)}${sparkle(16,45,1.7)}${sparkle(209,155,1.35)}`;
+  }
+
+  function skyWorld() {
+    const glints = Array.from({ length:44 }, (_,i) => {
+      const x = i * 37 % 101, y = i * 43 % 89;
+      return `<i style="left:${x}%;top:${y}%;--k:${i%4};animation-delay:-${i%9*.53}s"></i>`;
+    }).join('');
+    const bank = (offset, base, color) => `<path transform="translate(${offset} ${base})" fill="${color}"
+      d="M-120 190V0q12-42 53-39Q-23-96 22-35q56-24 69 24Q132-27 146 1q36-79 106-35
+        q43-30 62 8q35-2 43 33q43-34 69-8q11-59 69-41q52-95 134-4q55-14 73 43
+        q23-23 58-6q27-56 79-36q67-79 124 6q44-14 69 35V190Z"/>`;
+    const balloon = `<path d="M34 90l8 32h18l7-32" stroke="#96537b" fill="none" stroke-width="3"/>
+      <path d="M31 95C-11 53 -2 4 50 4S111 53 69 95L62 102H38Z" fill="#ff7987" stroke="#fff4da" stroke-width="3"/>
+      <path d="M39 101C5 47 19 4 50 4S95 47 61 101Z" fill="#fff6d2"/>
+      <path d="M46 101Q32 10 50 4Q68 10 54 101" fill="#ffae43"/>
+      <path d="M7 58Q51 94 93 58L85 73Q51 98 15 73Z" fill="#ffb24a"/>
+      ${star(50,71,.87)}<rect x="36" y="116" width="28" height="20" rx="6" fill="#cb734c"/>
+      <rect x="33" y="113" width="34" height="8" rx="4" fill="#ffd48e"/>`;
+    const planet = `<g transform="rotate(-26 64 51)"><circle cx="64" cy="51" r="37" fill="url(#lunar-sky)" stroke="#fff" stroke-width="3"/>
+      <path d="M34 64Q64 74 94 64" stroke="#ffa4da" stroke-width="9" fill="none"/>
+      <path d="M26 43C-54 69 182 69 102 43" stroke="#ffe599" fill="none" stroke-width="8"/>
+      ${sparkle(50,31,1.05)}${sparkle(97,13,1.34)}</g>`;
+    return `<div class="cloud-sea">${glints}
+      ${svg(rainbow(),'0 0 320 170','edge-rainbow')}
+      ${svg(balloon,'0 0 100 140','balloon')}
+      ${svg(planet,'0 0 128 100','saturn')}
+      ${svg(`${bank(36,111,'#fff7f59c')}${bank(-85,141,'url(#cotton)')}${bank(-6,204,'#fffdfa')}`,
+        '0 0 900 233','cloud-bank')}
+      ${svg(`${cloud(0,10,1.4,'url(#cotton)')}${cloud(119,43,.86,'url(#cotton)')}`,'0 0 200 80','wisps')}
+    </div>`;
+  }
+
+  // 对角线和直线都按离落点的格数排节拍，同一圈同拍落下。
+  const flipTiming = { start:180, step:105, duration:540, contact:.74 };
+  function flipPath(size, from, to) {
+    const dx = to%size - from%size;
+    const dy = Math.floor(to/size) - Math.floor(from/size);
+    const wave = Math.max(Math.abs(dx), Math.abs(dy)) - 1;
+    return { axis:`${-Math.sign(dy)},${Math.sign(dx)},0`, wave, delay:flipTiming.start + wave*flipTiming.step };
+  }
+
   function avatar(game) {
+    if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'avatar');
     if (game === 'jungle') return animal(6, 'avatar');
     return svg(face(game, ''), '6 0 228 198', 'avatar');
   }
 
   function picture(game) {
+    if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'tile-art');
     if (game === 'jungle') {
       return `<span class="tile-art jungle-family">${animal(8)}${animal(6)}${animal(1)}</span>`;
     }
@@ -288,30 +391,183 @@ const Art = (() => {
       ${sparkle(148,187,.72,'#ffe6b9')}</g>`;
   }
 
-  function trophy() {
-    return `<g class="trophy" stroke="#8f5022" stroke-width="4">
-      <path fill="#ffbe1e" d="M85 163H65Q58 194 98 196M155 163H175Q182 194 142 196M113 194L108 222H132L127 194"/>
-      <path fill="#ffdb44" d="M80 156H160Q159 207 120 207T80 156Z"/>
-      <path fill="#ffa322" stroke="none" d="M141 159H158Q155 207 113 204Q141 194 141 159"/>
-      <path d="M90 165L93 178" stroke="#fff9b7" stroke-width="6"/>
-      <rect x="77" y="151" width="86" height="11" rx="5" fill="#ffe877"/>
-      <rect x="93" y="217" width="54" height="13" rx="5" fill="#b96d37"/>
-      <path d="M111 223H129" stroke="#ffe267" stroke-width="6"/>
-      ${star(120,182,.71,'#fff8ba')}
-      <g stroke="none">${sparkle(87,154,.94)}${sparkle(147,196,.72)}</g></g>`;
+  // 秒数对应棋子落下、鼓槌击中、飞机冲线和动物落地的时刻，画面与声音共用。
+  const winBeats = {
+    gomoku: [.24, .4, .56, .72, .88],
+    xiangqi: [.31, .59, 1.04],
+    flight: [.12, 1.03],
+    jungle: [.35, .54, .82, 1.19],
+    reversi: [.13, .65, .98, 1.33],
+  };
+
+  function fiveStars(winner) {
+    const stars = winBeats.gomoku.map((at, i) => {
+      const x = 52 + i*64;
+      const y = [73, 40, 27, 40, 73][i];
+      return `<g transform="translate(${x} ${y})"><g class="lit-star" style="--at:${at}s">
+        ${star(0,0,i === 2 ? 1.32 : 1.03)}${sparkle(-16,-10,.65)}</g></g>`;
+    }).join('');
+    const stones = winBeats.gomoku.map((at, i) =>
+      `<g transform="translate(${64 + i*58} 211)"><ellipse cy="13" rx="24" ry="10" fill="#ad6330" opacity=".56"/>
+        <g class="prize-stone" style="--at:${at}s">
+          <circle r="22" fill="var(--stone)" stroke="var(--edge)" stroke-width="2.5"/>
+          <path d="M-16-9Q-11-17-3-17" stroke="#fff" opacity=".64" fill="none" stroke-width="4"/>
+          <path d="M-12 0q3-6 6 0m12 0q3-6 6 0M-4 5q4 6 8 0" fill="none" stroke="var(--face)" stroke-width="2.6"/>
+          <path d="M-14 5h3m22 0h3" stroke="#ff899c" stroke-width="3.4"/>
+        </g></g>`).join('');
+    return svg(`<g data-stones="${winner}">
+      <path class="constellation" pathLength="1" d="M52 73L116 40L180 27L244 40L308 73"
+        stroke="#fff096" stroke-width="3.5" fill="none"/>
+      ${sparkle(23,121,1.1)}${sparkle(340,151,.85)}${sparkle(290,23,.64)}${sparkle(61,26,.7)}
+      <g transform="translate(81 44) scale(.825)"><g class="kitten">${buddy('gomoku','win')}</g></g>
+      <g stroke="${ink}" stroke-width="4">
+        <rect x="21" y="198" width="318" height="45" rx="14" fill="#b76637"/>
+        <path d="M25 207L38 184Q40 179 50 179H310Q320 179 322 184L335 207Q347 230 325 230H35Q13 230 25 207Z" fill="#ffcf70"/>
+        <path d="M44 193H316M32 212H328M69 181L62 228M124 181L120 228M180 181V228M236 181L240 228M291 181L298 228"
+          fill="none" stroke="#c98a48" stroke-width="1.7"/>
+        <path class="five-line" pathLength="1" d="M64 211H296" stroke="#fff6ae" stroke-width="8"/>
+      </g>
+      ${paw(112,177,'#fff3de',-10)}${paw(248,177,'#fff3de',10)}
+      ${stones}${stars}</g>`, '0 0 360 260', 'finale night-finale');
   }
 
-  function finale(game, mood) {
+  function drumParade(winner) {
+    const beats = winBeats.xiangqi;
+    const sides = [0, 1].map(i => `<g transform="${i ? 'translate(360 0) scale(-1 1)' : ''}">
+      <g transform="translate(45 0)"><g class="lantern" style="animation-delay:${-.7*i}s">
+        <path d="M0 0V99M-5 87V102M5 87V102" stroke="#ffce41" stroke-width="4"/>
+        <ellipse cy="49" rx="29" ry="33" fill="#ef4432" stroke="#ae3325" stroke-width="3"/>
+        <ellipse cy="49" rx="15" ry="33" fill="#ff7250" stroke="#ffcd5a" stroke-width="2"/>
+        <path d="M-13 17H13M-13 81H13" stroke="#984226" stroke-width="9"/>
+        <path d="M-13 16H13M-13 80H13" stroke="#ffda63" stroke-width="5"/>
+        ${star(0,48,.69)}
+      </g></g>
+      ${cloud(-32,202,1.32,'#ffedb7')}
+      <g transform="translate(64 164)">
+        <g class="drumstick" style="--first:${beats[i]}s;--last:${beats[2]}s">
+          <path d="M-11 5L63-25" stroke="#76391a" stroke-width="11"/>
+          <path d="M-11 3L63-27" stroke="#ffc864" stroke-width="5"/>
+          <circle cx="63" cy="-25" r="12" fill="#f64535" stroke="#8f3024" stroke-width="3"/>
+          <path d="M56-28Q57-32 62-32" stroke="#ffb895" stroke-width="3" fill="none"/>
+        </g>${paw(0,0,'#45404a',-18)}
+      </g>
+    </g>`).join('');
+    const drum = `<g class="parade-drum" stroke="#803021" stroke-width="4">
+      <path d="M96 175Q82 202 98 229Q180 258 262 229Q278 202 264 175Z" fill="#d93427"/>
+      <path d="M96 219Q180 247 264 219" fill="none" stroke="#ffb42f" stroke-width="6"/>
+      <ellipse cx="180" cy="173" rx="85" ry="17" fill="#ffe1a0"/>
+      <ellipse cx="180" cy="172" rx="75" ry="12" fill="#fff1c6" stroke="#ea9634" stroke-width="2"/>
+      ${[109,126,144,216,234,251].map(x => `<circle cx="${x}" cy="${202 - Math.abs(x-180)*.11}" r="4" fill="#ffe272" stroke-width="1.5"/>`).join('')}
+      <circle cx="180" cy="211" r="30" fill="#ffbd3c"/>
+      <circle cx="180" cy="211" r="25" fill="#fff0aa" stroke="#e2951c" stroke-width="2"/>
+      <text x="180" y="224" font-size="36" font-weight="1000" text-anchor="middle" stroke="none"
+        fill="${winner === 'b' ? '#34304d' : '#b52a19'}">${figures[winner+'k'][0]}</text></g>`;
+    const strikes = beats.map((at, i) => `<g transform="translate(${[143,217,180][i]} 164)">
+      <g class="drum-hit" style="--at:${at}s">${sparkle(-20,-8,1.35,'#fffacd')}${star(0,-17,.66)}${sparkle(22,-12,1.3)}</g></g>`).join('');
+    return svg(`<g transform="translate(73 2) scale(.89)"><g class="drummer">${buddy('xiangqi','win')}</g></g>
+      ${drum}${sides}${strikes}`, '0 0 360 260', 'finale drum-finale');
+  }
+
+  function skyRace(winner) {
+    const [takeoff, finish] = winBeats.flight;
+    const rainbow = ['#ff7866','#ffb542','#ffeb6b','#77e39c','#68baff','#bf94ff'].map((color, i) =>
+      `<path class="sky-arc" pathLength="1" stroke="${color}" stroke-width="10" fill="none"
+        d="M${-16+i*9} 191a${196-i*9} ${176-i*9} 0 0 1 ${392-i*18} 0"/>`).join('');
+    const flags = [0,1].map(i => `<g transform="${i ? 'translate(360 0) scale(-1 1)' : ''}">
+      <g class="race-flag" style="--at:${finish}s">
+        <path d="M51 245L30 157" stroke="#835138" stroke-width="6"/>
+        <path d="M51 245L30 157" stroke="#ffe4a1" stroke-width="3"/>
+        <circle cx="30" cy="157" r="5" fill="#ffc53e" stroke="#a25b20" stroke-width="2"/>
+        <g transform="translate(31 162) rotate(-14)">
+          <rect width="48" height="32" rx="2" fill="#fff"/>
+          <path fill="#374765" d="M0 0h16v16H0zM16 16h16v16H16zM32 0h16v16H32z"/>
+        </g>
+      </g></g>`).join('');
+    return svg(`<g data-team="${winner}" style="--launch:${takeoff}s;--finish:${finish}s">
+      ${rainbow}<g class="cloud-bank">${cloud(-58,76,1.55)}${cloud(272,55,1.47)}${cloud(200,136,1.86,'#eefaff')}</g>
+      <g transform="translate(62 9) scale(.985)"><g class="sky-pilot"><g class="glide">
+        ${buddy('flight','win')}${aircraft('var(--wing)')}
+      </g></g></g>
+      <g class="passing-cloud">${cloud(-62,195,2.1)}${cloud(257,191,2.3)}</g>
+      ${flags}${sparkle(45,107,1.5)}${sparkle(297,86,1.2)}
+      </g>`, '0 0 360 260', 'finale sky-finale');
+  }
+
+  function forestParty(rank) {
+    const beats = winBeats.jungle;
+    const podium = svg(`<path d="M8 19V46Q95 78 182 46V19Z" fill="#bd7133" stroke="#844926" stroke-width="4"/>
+      <path d="M23 25V48M52 33V50M121 44V57M144 33V47M166 27V47" stroke="#8a4824" stroke-width="5"/>
+      <ellipse cx="95" cy="19" rx="88" ry="18" fill="#ffda87" stroke="#975022" stroke-width="4"/>
+      <ellipse cx="95" cy="18" rx="65" ry="11" fill="none" stroke="#e19b43" stroke-width="3"/>
+      ${star(95,46,.86)}`, '0 0 190 66', 'stump');
+    const wreath = svg(`<path d="M0 0Q180 103 360 0" fill="none" stroke="#735433" stroke-width="3"/>
+      ${['#ff7061','#ffdd52','#38c5b7','#ff9478','#ffdf44','#53d3bc','#ff7264'].map((color,i) => {
+        const x = 36 + i*48;
+        const y = 51 - .00159*(x-180)**2;
+        return `<path d="M-17 0H17L0 26Z" transform="translate(${x} ${y}) rotate(${24-8*i})" fill="${color}" stroke="#ffffe5" stroke-width="2"/>`;
+      }).join('')}`, '0 0 360 81', 'garland');
+    const friends = [rank === 8 ? 3 : 8, rank === 1 ? 7 : 1];
+    const guests = friends.map((id,i) => `<div class="guest ${i ? 'east' : 'west'}" style="--at:${beats[i]}s">
+        ${animal(id,'guest-toy')}</div>`).join('');
+    const crown = svg(`<path fill="#ffcb24" stroke="#a35119" stroke-width="4" d="M-24 6L-33-27L-11-17L0-37L11-17L33-27L24 6Z"/>
+      <path d="M-23 1H23" stroke="#fff8ab" stroke-width="6"/>
+      ${[-33,0,33].map(x => `<circle cx="${x}" cy="${x ? -27 : -37}" r="5" fill="#ffeb60" stroke="#a35119" stroke-width="2.5"/>`).join('')}
+      <path d="M0-21L6-12L0-6L-6-12Z" fill="#ff6552"/>`, '-40 -43 80 55', 'crown');
+    return `<div class="forest-party" aria-hidden="true" style="--arrival:${beats[2]}s;--crown:${beats[3]}s">
+      ${wreath}${podium}${guests}<div class="forest-leader">${animal(rank,'champion')}${crown}</div>
+      ${svg(`${flower(22,219,1.15,'#ffe575')}${flower(48,231,.78,'#fff')}${flower(309,232,1.05,'#ff8f98')}
+        ${flower(338,211,.85,'#fff')}${sparkle(80,91,1.54)}${sparkle(286,103,1.4)}`, '0 0 360 260', 'field-flowers')}
+    </div>`;
+  }
+
+  function skyParty(mood, winner) {
+    if (mood !== 'win') {
+      return svg(`<g class="celebrant">
+        <use href="#sky-sun" transform="translate(21 8) scale(1.98)"/>
+        ${mood === 'hug' ? heart() : star(120,197,2.5)}
+        <g class="left-arm">${paw(67,190,'#ffcb48',-28)}</g>
+        <g class="right-arm">${paw(173,190,'#ffcb48',28)}</g>
+        </g>${sparkle(17,105,1.4)}${sparkle(218,84,1.3)}`, '-14 -18 268 267', 'finale');
+    }
+    const sun = winner === 'sun';
+    const glasses = `<path d="M14 43H44Q47 58 32 58T18 46M86 43H56Q53 58 68 58T82 46M44 46Q50 43 56 46"
+        fill="#382f60" stroke="#352345" stroke-width="3.6"/>
+      <path d="M24 51l5-5m1 7 7-7m26 5 5-5m1 7 7-7" stroke="#aeeaff" stroke-width="3"/>`;
+    const tiara = `<path fill="url(#aurora-gold)" stroke="#d66c21" stroke-width="2" d="M32 15 20-8 42-2 50-18 60-2 80-8 68 15Z"/>
+      ${star(50,-2,.62,'#ffa5ca')}<circle cx="20" cy="-8" r="4" fill="#ffcf55"/><circle cx="80" cy="-8" r="4" fill="#ffcf55"/>`;
+    const [rise, dress, left, right] = winBeats.reversi;
+    return svg(`<g class="sky-party" data-sky="${winner}" style="--rise:${rise}s;--dress:${dress}s">
+      <g class="party-arc" transform="translate(0 23)">${rainbow()}</g>
+      ${cloud(-90,130,2.6,'#fef3ff')}${cloud(170,142,2.4,'#ffebf9')}
+      <ellipse cx="160" cy="211" rx="88" ry="11" fill="#564498" opacity=".14"/>
+      <g class="orbit-rise"><g class="orbit-dance">
+        <g class="sun-hand">${paw(73,145,'#fff8eb',-26)}</g>
+        <g class="moon-hand">${paw(247,145,'#fff8eb',26)}</g>
+        <g transform="translate(81 49) scale(1.58)">
+          <use href="#sky-${winner}"/>
+          <g class="sky-accessory">${sun ? glasses : tiara}</g>
+        </g></g></g>
+      <g class="part-left">${cloud(-34,172,1.83,'url(#cotton)')}</g>
+      <g class="part-right">${cloud(201,165,2,'url(#cotton)')}</g>
+      <g class="party-star" style="--at:${left}s">${star(40,87,1.12)}</g>
+      <g class="party-star" style="--at:${right}s">${star(275,92,1.27)}</g>
+      ${sparkle(97,40,1.34)}${sparkle(221,23,1.16)}${sparkle(294,152,1.26)}${sparkle(29,131,1.1)}
+    </g>`, '0 0 320 242', 'finale');
+  }
+
+  function finale(game, mood, winner, rank = 6) {
+    if (game === 'reversi') return skyParty(mood, winner ?? 'sun');
+    if (mood === 'win') {
+      if (game === 'gomoku') return fiveStars(winner ?? 'b');
+      if (game === 'xiangqi') return drumParade(winner ?? 'r');
+      if (game === 'flight') return skyRace(winner ?? 2);
+      return forestParty(Number(rank));
+    }
     const color = buddyColors[game];
-    const gift = mood === 'win' ? trophy() : mood === 'hug' ? heart() : star(120,197,2.4);
-    const crown = `<g transform="translate(90 47) rotate(-16)"><g class="crown" stroke="#8e4b22" stroke-width="3.5">
-      <path fill="#ffcb24" d="M-24 6L-33-27L-11-17L0-37L11-17L33-27L24 6Z"/>
-      <path d="M-23 1H23" stroke="#ffef7d" stroke-width="6"/>
-      ${[-33,0,33].map(x => `<circle cx="${x}" cy="${x ? -27 : -37}" r="5" fill="#ffeb60"/>`).join('')}
-      <path d="M0-21L6-12L0-6L-6-12Z" fill="#ff7363" stroke-width="2"/></g></g>`;
+    const gift = mood === 'hug' ? heart() : star(120,197,2.4);
     return svg(`<ellipse class="shadow" cx="120" cy="230" rx="104" ry="10" fill="#7c4332" opacity=".13"/>
       <g class="celebrant">
-        ${buddy(game,mood)}${mood === 'win' ? crown : ''}
+        ${buddy(game,mood)}
         ${gift}
         <g class="left-arm">${paw(72,190,color,-28)}</g>
         <g class="right-arm">${paw(168,190,color,28)}</g>
@@ -413,7 +669,8 @@ const Art = (() => {
 
   return {
     figures, svg, icon, sparkle, star, sprout, cloud, flower, avatar, picture, finale, logo, landscape,
-    planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks,
+    planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks, winBeats,
+    skyKit, skyFace, skyWorld, flipPath, flipTiming,
   };
 })();
 

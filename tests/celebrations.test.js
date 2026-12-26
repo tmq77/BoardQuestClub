@@ -93,6 +93,22 @@ test('青蛙连跳时蛙鸣逐渐升高，每一跳只在触水时播放水声',
   }
 });
 
+test('放冰有两次结晶声，滑行和借力跳在落脚时各有一声刹冰声', () => {
+  const freeze = recorder();
+  freeze.sounds.play('ice','freeze');
+  const rings = freeze.notes.filter(n=>!n.pitch).map(n=>n.time);
+  assert.deepEqual(rings,[12,12.14,12.21]);
+  for (const jump of [false,true]) {
+    const { notes,sounds,audio } = recorder();
+    const duration = jump ? 680 : 470;
+    sounds.play('ice','skate',{side:'orange',duration,jump});
+    const skid = notes.filter(n=>!n.pitch);
+    const contact = audio.currentTime+duration*.00077;
+    assert.deepEqual(skid.map(n=>n.time),[audio.currentTime,contact,contact+.03]);
+    assert.equal(notes.some(n=>n.pitch===322),jump);
+  }
+});
+
 test('木棋碰撞、跳河、草地吃子、水花与撞机分别发声', () => {
   const events = [['xiangqi','capture'], ['jungle','jump'], ['jungle','capture'], ['jungle','splash'],
     ['flight','roll'], ['flight','hit'], ['flight','land']];

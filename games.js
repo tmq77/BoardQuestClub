@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g' };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g', ice: 'orange' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -653,6 +653,183 @@ const Games = (() => {
     start:startHalma, play:playHalma, pick:pickHalma, moves:frogMoves, paths:frogPaths, map:pondMap, count:frogCount,
   };
 
+  // 冰块封路棋。先预放一块冰（可选），点到落脚点时才一起提交。
+  const iceOther = side => side === 'orange' ? 'blue' : 'orange';
+  function iceGrid(n) {
+    return Array.from({ length:n*n }, (_,i) => {
+      const cells = [];
+      if (i >= n) cells.push(i-n);
+      if (i+n < n*n) cells.push(i+n);
+      if (i%n) cells.push(i-1);
+      if (i%n < n-1) cells.push(i+1);
+      return cells;
+    });
+  }
+  const iceEdges = { 5:iceGrid(5), 7:iceGrid(7) };
+  const iceKey = s => `${s.stock.orange},${s.stock.blue}|${positionKey(s)}`;
+
+  function startIce(size = 5) {
+    if (size !== 5 && size !== 7) throw new RangeError('请选择 5×5 或 7×7 冰场');
+    const board = Array(size*size).fill(null);
+    const middle = (size-1)/2;
+    for (const i of size === 5 ? [6,18] : [11,15,33,37]) board[i] = 'ice';
+    board[middle] = 'blue';
+    board[board.length-1-middle] = 'orange';
+    const state = { size, board, stock:{ orange:middle, blue:middle }, turn:human.ice, last:null, winner:null };
+    state.positions = [iceKey(state)];
+    return state;
+  }
+
+  // 从整排旗子反向找路。企鹅可以借力跳过，只有冰块会永久阻断通路。
+  function iceDistances({ size, board }, side, block) {
+    const edges = iceEdges[size];
+    const queue = [];
+    const dist = new Int8Array(board.length).fill(-1);
+    const edge = side === 'orange' ? 0 : board.length-size;
+    for (let i=edge; i<edge+size; i++) {
+      dist[i] = 0;
+      queue.push(i);
+    }
+    for (let head=0; head<queue.length; head++) {
+      const from = queue[head];
+      for (const to of edges[from]) {
+        if (dist[to] !== -1 || board[to] === 'ice' || to === block) continue;
+        dist[to] = dist[from]+1;
+        queue.push(to);
+      }
+    }
+    return dist;
+  }
+
+  function icePlans(state, fixed) {
+    const { board, size, turn, stock } = state;
+    const other = iceOther(turn), from = board.indexOf(turn), foe = board.indexOf(other);
+    const plans = [];
+    function consider(block) {
+      const mine = iceDistances(state, turn, block);
+      if (mine[from] < 0) return;
+      const theirs = iceDistances(state, other, block);
+      if (theirs[foe] >= 0) plans.push({ block, mine, theirs });
+    }
+    if (fixed === undefined || fixed === null) consider(null);
+    if (fixed !== null && stock[turn] > 0) {
+      for (let i=size; i<board.length-size; i++) {
+        if (!board[i] && (fixed === undefined || fixed === 'ice' || fixed === i)) consider(i);
+      }
+    }
+    return plans;
+  }
+
+  function iceBlocks(state) {
+    return state.winner ? [] : icePlans(state,'ice').map(plan => plan.block);
+  }
+
+  function iceSteps({ board, size }, from, foe, block) {
+    const edges = iceEdges[size];
+    const free = i => !board[i] && i !== block;
+    const steps = edges[from].filter(free);
+    if (edges[from].includes(foe)) steps.push(...edges[foe].filter(free));
+    return steps;
+  }
+
+  function iceMoves(state, block = null) {
+    if (state.winner || (block !== null && (!Number.isInteger(block) || !icePlans(state,block).length))) return [];
+    const { board, turn } = state;
+    return iceSteps(state, board.indexOf(turn), board.indexOf(iceOther(turn)), block);
+  }
+
+  function advanceIce(state, to, block) {
+    const { board, turn, size } = state;
+    const from = board.indexOf(turn), other = iceOther(turn);
+    const via = iceEdges[size][from].includes(to) ? null : board.indexOf(other);
+    if (block !== null) {
+      board[block] = 'ice';
+      state.stock[turn]--;
+    }
+    board[from] = null;
+    board[to] = turn;
+    state.last = { side:turn, from, to, via, block };
+    state.turn = other;
+    const key = iceKey(state);
+    state.positions.push(key);
+    if (turn === 'orange' ? to < size : to >= board.length-size) state.winner = turn;
+    else if (state.positions.filter(k => k === key).length >= 3) state.winner = 'draw';
+  }
+
+  function playIce(state, to, block = null) {
+    if (!iceMoves(state,block).includes(to)) return false;
+    advanceIce(state,to,block);
+    return true;
+  }
+
+  function iceCandidates(state, fixed) {
+    const { size, board, turn, stock } = state;
+    const edges = iceEdges[size], other = iceOther(turn);
+    const from = board.indexOf(turn), foe = board.indexOf(other);
+    const choices = [];
+    for (const { block, mine, theirs } of icePlans(state,fixed)) {
+      const reserve = stock[turn] - stock[other] - (block === null ? 0 : 1);
+      for (const to of iceSteps(state,from,foe,block)) {
+        // 靠近对手时，它下一手可能借我方的力超车，甚至直接冲线。
+        let danger = theirs[foe];
+        if (edges[foe].includes(to)) {
+          for (const i of edges[to]) if (theirs[i] >= 0) danger = Math.min(danger,1+theirs[i]);
+        }
+        const score = mine[to] === 0 ? 10000 : danger === 1 ? -9900 :
+          (danger-mine[to])*100 + reserve*20 + edges[to].length*2 - Math.abs(to%size - (size-1)/2);
+        choices.push({ to, block, score });
+      }
+    }
+    return choices.sort((a,b) => b.score-a.score);
+  }
+
+  // 同样好的走法中保留不同落脚点，避免电脑只研究在同一条路上摆冰。
+  function pickIce(state, level, fixed) {
+    if (state.winner) return null;
+    const [depth,width,noise] = {
+      easy:[1,5,265], normal:[1,6,22], hard:[2,9,11], master:[3,6,18], expert:[state.size===5 ? 7 : 5,8,1],
+    }[level];
+    if (level === 'easy' && fixed === undefined && Math.random() < .55) fixed = null;
+    function search(s, left, alpha, beta, root = false) {
+      const all = iceCandidates(s,root ? fixed : undefined);
+      if (!all.length) return null;
+      if (all[0].score === 10000 || (!root && left === 1)) return all[0];
+      const choices = all.slice(0,width);
+      const destinations = new Set(choices.map(a=>a.to));
+      for (const a of all) {
+        if (!destinations.has(a.to)) {
+          destinations.add(a.to);
+          choices.push(a);
+        }
+      }
+      const save = all.find(a=>a.block === null);
+      if (save && !choices.includes(save)) choices.push(save);
+      let best = null;
+      for (const action of choices) {
+        const { to, block } = action;
+        const next = { ...s, board:s.board.slice(), stock:{ ...s.stock }, positions:s.positions.slice() };
+        advanceIce(next,to,block);
+        let score = action.score;
+        if (next.winner === 'draw') score = 0;
+        else if (left > 1) score = -search(next,left-1,-beta,-alpha).score;
+        if (root) {
+          if (Math.abs(score) < 9000) score += action.score*.025;
+          if (s.positions.includes(iceKey(next))) score -= 85;
+          score += Math.random()*noise;
+        }
+        if (!best || score > best.score) best = { to,block,score };
+        if (!root) {
+          alpha = Math.max(alpha,score);
+          if (alpha >= beta) break;
+        }
+      }
+      return best;
+    }
+    const best = search(state,depth,-Infinity,Infinity,true);
+    return best ? [best.to,best.block] : null;
+  }
+  const ice = { start:startIce, play:playIce, pick:pickIce, moves:iceMoves, blocks:iceBlocks };
+
   function startFlight() {
     const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
     return { planes, turn: human.flight, dice: 0, winner: null };
@@ -763,7 +940,7 @@ const Games = (() => {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma, ice };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

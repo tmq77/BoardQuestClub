@@ -114,7 +114,25 @@ function createSounds(audio, winBeats) {
     tone(landing+.04, 566*pitch, .11, .053, 1020*pitch);
   }
 
+  function crystal(at, pitch) {
+    tone(at, 928*pitch, .36, .065, 920*pitch);
+    tone(at, 1473*pitch, .24, .037);
+    tone(at, 2530*pitch, .132, .018);
+    air(at, 5100, 2300, .075, .09);
+  }
+
+  function skate(at, { jump, duration, side }) {
+    const pitch = side === 'blue' ? .81 : 1;
+    const touch = at + duration*.00077;
+    air(at, 940, 3820, duration*.00081, .19, .085);
+    if (jump) tone(at+.05, 322*pitch, .34, .067, 1230*pitch);
+    air(touch, 3600, 880, .13, .14);
+    tone(touch, 315*pitch, .14, .082, 186*pitch);
+    crystal(touch+.03,jump ? pitch*1.32 : pitch);
+  }
+
   const voices = {
+    ice: crystal,
     halma: (at, pitch) => croak(at, pitch),
     reversi: (at, pitch) => bubble(at, 792 * pitch),
     gomoku: (at, pitch) => bell(at, 880 * pitch),
@@ -125,7 +143,15 @@ function createSounds(audio, winBeats) {
 
   function win(game, now) {
     const beats = winBeats[game].map(offset => now + offset);
-    if (game === 'halma') {
+    if (game === 'ice') {
+      air(beats[0], 700, 4220, .68, .21, .21);
+      tone(beats[0], 293, .47, .042, 965);
+      air(beats[1], 3500, 680, .17, .183);
+      tone(beats[1], 332, .22, .104, 162);
+      crystal(beats[2], 1.1);
+      crystal(beats[3], 1.46);
+      tone(beats[3], 678, .78, .045);
+    } else if (game === 'halma') {
       beats.forEach((at,i) => croak(at,[.83,1.16,1.4,1][i]));
       air(beats[2], 1820, 630, .21, .17);
       bubble(beats[3]+.12, 1030);
@@ -171,8 +197,16 @@ function createSounds(audio, winBeats) {
       case 'start': voice(now, .8); voice(now + .11, 1.06); voice(now + .23, 1.42); break;
       case 'flip': flip(now, reply); break;
       case 'pounce': pounce(now, reply); break;
+      case 'freeze':
+        air(now, 540, 4730, .29, .15, .065);
+        tone(now, 450, .19, .035, 1580);
+        crystal(now+.14, .86);
+        crystal(now+.21, 1.32);
+        break;
+      case 'skate': skate(now, reply); break;
       case 'move':
-        if (game === 'halma') croak(now, pitch);
+        if (game === 'ice') crystal(now,pitch);
+        else if (game === 'halma') croak(now, pitch);
         else if (game === 'reversi') bubble(now, 692 * pitch);
         else if (game === 'gomoku') {
           tone(now, 1030 * pitch, .14, .087, 940 * pitch);

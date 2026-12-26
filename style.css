@@ -38,7 +38,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .meadow { width:100%; height:min(53%,42vw); bottom:0 }
 .leaves { width:clamp(120px,18%,340px); top:0; z-index:1 }
 .leaves:last-child { right:0; transform:scaleX(-1) }
-/* 六款棋共用一页。横屏三列，竖屏两列。 */
+/* 选棋大厅。六张小卡片下方是横跨整行的冰场。 */
 .camp {
   min-height:100vh; min-height:100svh; display:flex; flex-direction:column;
   justify-content:center; align-items:center; gap:4vh;
@@ -460,6 +460,7 @@ body:has(.match.flight) .sky { opacity:.65 }
   background-size:400% 200%; pointer-events:none;
 }
 .jungle .scene { background:#a0df70 url("assets/clearing.webp") center/cover }
+.tile .jungle-family { width:auto; aspect-ratio:1.38; max-width:100%; left:50%; translate:-50% }
 .jungle-family .animal-art {
   position:absolute; width:46%; left:1%; bottom:3%; filter:drop-shadow(0 4px 2px #59330945);
 }
@@ -1436,6 +1437,319 @@ body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
   .match.halma .action { font-size:14px; padding-inline:9px }
 }
 
+/* 冰块封路棋 · 极地探险 */
+.ice { --accent:#249beb; --dark:#2c60c5 }
+.tile.ice {
+  grid-column:1/-1; height:min(16svh,15vw,170px); overflow:hidden; align-items:center;
+  background:var(--paper); isolation:isolate;
+}
+.tile.ice .scene {
+  position:absolute; inset:var(--rim); width:auto; z-index:-1; border-radius:calc(var(--radius) - var(--rim));
+  background:radial-gradient(circle at 10% 45%,#fff9 1.3px,transparent 2px) 0 0/41px 34px,
+    radial-gradient(ellipse at 50% 0,#586acb 4%,transparent 55%),
+    linear-gradient(175deg,#7285f3 8%,#51d3ed 55%,#acfffb 85%);
+}
+.tile.ice .scene:before,.tile.ice .scene:after {
+  content:""; position:absolute; width:85%; height:55%; bottom:-33%; background:#efffff;
+  border-radius:50%; box-shadow:0 -9px #c1edff;
+}
+.tile.ice .scene:before { left:-44% }
+.tile.ice .scene:after { right:-44% }
+.polar-pair { position:absolute; height:97%; bottom:0; z-index:1; width:31% }
+.polar-pair:first-child { left:6% }
+.polar-pair:last-child { right:6% }
+.tile.ice .caption {
+  justify-content:center; gap:.6em; color:#184884; text-shadow:0 2px #f5fffe;
+  font-size:min(3.6vw,6svh,48px);
+}
+.tile.ice .caption ruby { -webkit-text-stroke:.14em white; paint-order:stroke fill }
+.tile.ice .caption rt { color:#fff; -webkit-text-stroke:0; text-shadow:0 1px 2px #184884; font-size:.46em }
+.tile.ice .go { background:#ff9637; box-shadow:0 3px #da5920,0 0 0 3px #fff,0 5px 0 2px #fff,inset 0 3px #fff5; font-size:.87em }
+@media (orientation:portrait) {
+  .camp { gap:1.7svh; padding-bottom:max(3svh,var(--safe-bottom)) }
+  .tiles { gap:2.05svh 4vw }
+  .tile { height:min(18.9svh,46vw,272px) }
+  .tile .caption { padding:2% 4% 3% }
+  .tile.ice { height:min(12svh,23vw,151px); flex-direction:row }
+  .tile.ice .caption { font-size:min(5.4vw,3.65svh,38px); gap:.45em; padding:0 }
+  .tile.ice .go { font-size:.68em }
+  .polar-pair { width:30%; height:100% }
+  .polar-pair:first-child { left:-2.5% }
+  .polar-pair:last-child { right:-2.5% }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .camp { gap:2.6svh; padding-top:6px }
+  .camp h1 { width:min(39vw,57vh) }
+  .tiles { row-gap:4.3svh }
+}
+.ice-setup .sheet [aria-pressed=true] { color:#134176; background:#d4f3ff; border-color:#30aefb; box-shadow:0 3px #2884d3 }
+.ice-guide { display:block; width:84%; margin:14px auto; background:linear-gradient(#407bc9,#90e9ff); border-radius:20px }
+.ice-world { display:none }
+body:has(.match.ice) #landscape {
+  background:radial-gradient(ellipse at 84% 44%,#7ffbdf 0%,transparent 42%),
+    linear-gradient(173deg,#32469c,#4384d4 32%,#84e6f3 59%,#f2ffef 91%);
+}
+body:has(.match.ice) #landscape > :is(.leaves,.meadow,.sky) { display:none }
+body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
+.polar-sky { left:-9%; top:-3%; width:128% }
+.polar-coast { width:108%; bottom:-1%; left:-4% }
+.ice-world i {
+  position:absolute; width:calc(3px + var(--n)*1.5px); aspect-ratio:1; border-radius:50%; background:#ffffffc9;
+  box-shadow:0 0 9px #a5fdff; animation:polar-flake 7s ease-in-out infinite alternate;
+}
+.ice-world i:nth-child(4n+2) { border-radius:0; scale:1.6; clip-path:polygon(50% 0,64% 37%,100% 50%,65% 64%,50% 100%,36% 65%,0 50%,36% 36%) }
+.aurora { animation:north-wind 10s ease-in-out infinite alternate }
+.aurora:last-child { animation-direction:alternate-reverse; animation-duration:7s }
+@keyframes north-wind { to { transform:translate(-63px,24px) skewX(15deg) } }
+@keyframes polar-flake { to { transform:translate(12px,38px); opacity:.36 } }
+.match.ice { color:#143a75; --size:min(95vw,56svh,710px); overflow:clip }
+.match.ice h1 {
+  color:#173e80; font-size:clamp(24px,min(7.2vw,4.4svh),38px); letter-spacing:.04em;
+  -webkit-text-stroke:.14em #fff; paint-order:stroke fill; text-shadow:none; filter:drop-shadow(0 .08em 0 #2461a4);
+}
+.match.ice h1 rt { color:#fff; -webkit-text-stroke:0; font-size:max(.46em,11px); letter-spacing:.025em; text-shadow:0 1px 3px #284194 }
+.match.ice .round,.match.ice .utility .action {
+  background:linear-gradient(white,#ddf9ff); color:#225594;
+  border-color:#fff; --ledge:#81c3ea; box-shadow:0 4px var(--ledge),0 7px #22438240;
+}
+.ice-turn { width:min(96%,536px); gap:clamp(13px,2svh,23px) }
+.ice-turn .sky-scores { gap:4%; padding:0 1% }
+.rink-team {
+  display:flex; align-items:center; flex:1; justify-content:center; gap:2%; position:relative;
+  --cap:#ff9d32; --base:#e56025; --pale:#ffebb6; color:#883912;
+  border-radius:99px; border:3px solid #fff; height:clamp(46px,7svh,76px); padding-right:3%;
+  background:linear-gradient(#fff,var(--pale)); box-shadow:0 4px var(--cap),0 7px #1646833d;
+  font-size:clamp(14px,2.2svh,22px);
+}
+.rink-team.blue { --cap:#53cfff; --base:#3469da; --pale:#b5f2ff; color:#14467f }
+.rink-team[aria-current] {
+  background:linear-gradient(var(--pale),var(--cap)); border-color:var(--cap);
+  box-shadow:0 0 0 3px #fff,0 6px var(--base),0 9px #25488742;
+}
+.team-face { width:36%; height:137%; margin-left:-5%; filter:drop-shadow(0 3px 0 #17397226) }
+.rink-team[aria-current] .team-face { transform:rotate(-8deg) scale(1.08) }
+.bearing { font:1000 1.38em/1 system-ui,sans-serif; margin-top:-.08em }
+.supply { display:flex; align-items:center; border-radius:60px; background:#fffc; margin-left:auto; padding:3px 5% 3px 3%; color:#144176; gap:.14em }
+.supply .icon { width:1.26em; height:1.26em }
+.supply b { font:1000 1.11em/1 "Trebuchet MS",sans-serif }
+.ice-turn .sky-prompt {
+  background:#17447fb3; box-shadow:inset 0 1px 2px #184787; padding:.4em 1.25em .45em; border-radius:36px;
+  font-size:clamp(16px,2.38svh,23px); text-shadow:0 1px #1e4089; color:white;
+}
+.ice-turn .sky-prompt ruby:last-child { color:#fff6af }
+.ice-turn .sky-prompt rt { color:white; line-height:1.46 }
+.ice .action { min-width:0 }
+.ice .frost {
+  color:#163b85; background:linear-gradient(#cdffff,#60daff); border-color:white;
+  --ledge:#369bd8; box-shadow:0 4px var(--ledge),0 7px #17498438,inset 0 2px 3px #fff;
+}
+.frost .icon { width:1.8em; height:1.8em }
+.ice .frost[aria-pressed=true] { background:linear-gradient(#ffe0ce,#ffa171); --ledge:#d96935; color:#802f22 }
+.frost[aria-pressed=true] .icon { width:1.3em; height:1.3em }
+.frost:disabled { opacity:.64; filter:saturate(.4) }
+.ice .actions :is(.hint,.primary) { border-color:#fff8b5; background:linear-gradient(#fff696,#ffb338); --ledge:#e97920 }
+.match.ice .frame {
+  border:2px solid #fff; padding:calc(var(--size)*.022); border-radius:calc(var(--size)*.062);
+  background:linear-gradient(142deg,#fff,#95edff 47%,#d3ffff 76%,#68c8fa);
+  box-shadow:inset 0 4px #fff9,0 5px #80caff,0 9px #417ac6,0 13px #22488044,0 23px 35px #1745894a;
+}
+.board.ice {
+  display:grid; grid-template:repeat(var(--n),1fr) / repeat(var(--n),1fr);
+  --tile:calc(var(--size)*.94/var(--n));
+  border-radius:calc(var(--tile)*.18); background:linear-gradient(130deg,#356bae,#4c95c9);
+  box-shadow:0 0 0 calc(var(--size)*.005) #3b78b4;
+}
+.floe { width:100%; height:100%; display:grid; place-items:center; border-radius:18%; transition:none }
+.floe:before {
+  content:""; position:absolute; inset:1.35%; border-radius:17%; --edge-ice:#62b9e5;
+  --a:#f1ffff; --b:#abeafe;
+  background:linear-gradient(128deg,transparent 25%,#ffffff61 25% 31%,transparent 31% 35%,#fff6 35% 37%,transparent 37%),
+    radial-gradient(circle at 78% 75%,#fffc 1.6%,transparent 2.6%),linear-gradient(165deg,var(--a),var(--b));
+  box-shadow:inset 0 calc(var(--tile)*.028) 1px #ffffffe6,inset 0 calc(var(--tile)*-.057) var(--edge-ice),inset 0 0 0 calc(var(--tile)*.022) #fff9;
+}
+.floe:nth-child(even):before { --a:#cff8ff; --b:#80d9fc; --edge-ice:#4aa2d8 }
+.finish.orange:before { --a:#fff1b9; --b:#ffc480; --edge-ice:#ef884e }
+.finish.blue:before { --a:#bbeaff; --b:#77acff; --edge-ice:#477ada }
+.finish-flag { color:#ff7728; position:absolute; width:49%; height:49%; opacity:.88; filter:drop-shadow(0 2px 0 #91350f36) }
+.finish.blue .finish-flag { color:#2860dc }
+.floe:not(:disabled):active { transform:none }
+.frozen:before { --a:#85d7f6; --b:#619de1; --edge-ice:#3168be }
+.frozen .icon { width:95%; height:95%; position:absolute; top:-2%; left:2.5%; filter:drop-shadow(0 2px 1px #10276847); transform-origin:50% 93% }
+.queued:before,.fresh:before { --a:#fffdd3; --b:#ffe177; --edge-ice:#f29833 }
+.occupied { z-index:1 }
+.racer,.burst { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.racer:before { content:""; position:absolute; inset:71% 9% 7%; background:#16448855; border-radius:50%; filter:blur(1px) }
+.skier { position:absolute; width:103%; height:110%; left:-1.5%; bottom:6%; filter:drop-shadow(0 2px 1px #13357740) }
+.penguin-eyes { transform-origin:50px 52px; animation:blink 4.2s ease-in-out infinite }
+.skater.blue .penguin-eyes { animation-delay:-1.7s }
+.ready:not(.moving) .polar-head,.polar-pair .polar-head,.team-face .polar-head {
+  animation:nod 2.9s ease-in-out infinite; transform-origin:50px 68px;
+}
+.ready:not(.moving) .fin,.ice-champion .fin { transform-origin:25px 69px; animation:flap 1.02s ease-in-out infinite alternate }
+@keyframes flap { to { transform:rotate(27deg) } }
+.step-disc {
+  position:absolute; width:57%; aspect-ratio:1; top:17%; border-radius:50%; display:grid; place-items:center;
+  background:linear-gradient(#fff58c,#ffc324); color:#983f0b; border:calc(var(--tile)*.035) solid #fffbe3;
+  box-shadow:0 calc(var(--tile)*.05) 0 #cf721b,0 calc(var(--tile)*.085) calc(var(--tile)*.07) #20417644,inset 0 2px #fff;
+}
+.step-disc svg { width:98%; height:98% }
+.site-snow { width:56%; height:56%; position:absolute; top:18%; color:#247ac8; filter:drop-shadow(0 2px #fff) }
+.floe.snow-site:before { --a:#f1ffff; --b:#a3fffb; --edge-ice:#54bcd3 }
+.floe.ice-hint:before { --a:#fff9a4; --b:#ffd545; --edge-ice:#f18825 }
+.ice-hint .step-disc { background:linear-gradient(#ffad53,#ff6032); color:white }
+.ice-hint .site-snow { color:#d75215 }
+.ice-hint > :is(.step-disc,.site-snow) { animation:polar-hint .47s ease-in-out infinite alternate }
+@keyframes polar-hint { to { transform:translateY(-6%) scale(1.17) } }
+@media (hover:hover) {
+  .floe:enabled:hover:before { --a:white; --b:#6cf5ce; --edge-ice:#37baae }
+  .floe:hover :is(.site-snow,.step-disc) { scale:1.08 }
+}
+/* 结冰、滑行与借力跳。地面的影子跟着落脚点，跳起的高度由内层单独控制。 */
+.icing { z-index:2 }
+.icing .icon { animation:freeze-up .46s ease-out both }
+.icing .frost-chip { animation:snow-puff .37s ease-out .12s both }
+.icing .sparkle { animation:none }
+@keyframes freeze-up {
+  from { transform:translateY(-12%) scale(.45,.06); opacity:.15 }
+  45% { transform:scale(.92,1.14) }
+  64% { transform:scale(1.09,.89) }
+  81% { transform:scale(.98,1.04) }
+}
+@keyframes snow-puff { from { opacity:0; transform:scale(.48) } 28% { opacity:1 } to { transform:scale(1.88); opacity:0 } }
+.skating .step-disc { visibility:hidden }
+.moving { z-index:4 }
+.moving .racer { animation:ice-run var(--travel) linear both }
+.moving .skier { transform-origin:50% 88%; animation:ice-push var(--travel) linear both }
+.moving .scarf-tail { transform-origin:60px 70px; animation:wind-scarf var(--travel) both }
+.moving .fin { transform-origin:25px 69px; animation:flap calc(var(--travel)*.46) ease-in-out 2 alternate }
+.moving .polar-head { animation:skier-head var(--travel) ease-in-out both; transform-origin:50px 65px }
+.vault .racer { animation-name:ice-over }
+.vault .racer:before { animation:frog-shadow var(--travel) ease-in-out both }
+.vault .skier { animation-name:ice-jump }
+.burst { z-index:3; pointer-events:none }
+.burst .skid,.burst .spray { animation:skid-ring calc(var(--travel)*.33) ease-out calc(var(--travel)*.77) both; transform-origin:0 32px }
+.burst .spray { animation-name:skid-snow; transform-origin:0 0 }
+@keyframes skid-ring { from { opacity:0; transform:scale(.67) } 12% { opacity:1 } to { opacity:0; transform:scale(1.54) } }
+@keyframes skid-snow { from { opacity:0; transform:scale(.3) } 32% { opacity:1 } to { opacity:0; transform:translate(8px,-6px) scale(1.4) } }
+@keyframes wind-scarf { 45% { transform:rotate(-44deg) } 78% { transform:rotate(14deg) } }
+@keyframes skier-head { 15% { transform:translateY(3px) } 51% { transform:translateY(-4px) } 79% { transform:translateY(5px) } }
+@keyframes ice-run {
+  0%,11% { transform:none; animation-timing-function:cubic-bezier(.3,0,.45,1) }
+  78% { transform:translate(calc(var(--dx)*1.05),calc(var(--dy)*1.05)) }
+  to { transform:translate(var(--dx),var(--dy)) }
+}
+@keyframes ice-over {
+  0%,10% { transform:none; animation-timing-function:ease-in }
+  43% { transform:translate(var(--mx),var(--my)); animation-timing-function:ease-out }
+  78%,100% { transform:translate(var(--dx),var(--dy)) }
+}
+@keyframes ice-push {
+  11% { transform:scale(1.06,.9) rotate(calc(var(--lean)*-6deg)) }
+  47% { transform:translateY(-6%) rotate(calc(var(--lean)*16deg)) }
+  78% { transform:scale(1.08,.91) rotate(calc(var(--lean)*-8deg)) }
+}
+@keyframes ice-jump {
+  12% { transform:scale(1.1,.84); animation-timing-function:cubic-bezier(.18,.7,.44,1) }
+  43% { transform:translateY(-68%) rotate(calc(var(--lean)*16deg)) scale(1.08); animation-timing-function:cubic-bezier(.6,.01,.94,.5) }
+  77% { transform:scale(1.11,.83) rotate(calc(var(--lean)*-5deg)) }
+  89% { transform:translateY(-7%) scale(.97,1.05) }
+}
+[data-result=win][data-scene=ice] .celebration { background:linear-gradient(167deg,#28489c,#4093d8 34%,#67f4da 59%,#a2e7ff) }
+[data-result=win][data-scene=ice] { --title:#1f60a8 }
+.ice-champion { transform-origin:168px 177px; animation:polar-finish calc(var(--touch) - var(--glide)) ease-out var(--glide) backwards,skater-bow .6s ease-out var(--touch) }
+.ice-champion .fin { animation-duration:.34s }
+.light-ribbon { animation:polar-glow 1.9s ease-in-out infinite alternate }
+.fish-medal { animation:gold-catch .57s ease-out calc(var(--fish) - .34s) backwards; transform-origin:168px 193px }
+.award-snow { animation:crystal-spin .61s ease-out calc(var(--shine) + var(--lag)) backwards }
+@keyframes polar-glow { to { transform:translate(-10px,30px) skewX(12deg); opacity:.23 } }
+@keyframes polar-finish {
+  from { transform:translate(-277px,23px) rotate(27deg) }
+  37% { transform:translate(-87px,-16px) rotate(7deg) }
+  65% { transform:translate(-23px,-39px) rotate(-12deg); animation-timing-function:ease-in }
+  to { transform:none }
+}
+@keyframes skater-bow { 17% { transform:scale(1.1,.83) } 50% { transform:translateY(-12px) rotate(7deg) } 74% { transform:rotate(-5deg) } }
+@keyframes gold-catch { from { opacity:0; transform:translateY(115px) rotate(-68deg) } 28% { opacity:1 } 60% { transform:scale(1.24) rotate(9deg) } 80% { transform:scale(.9) } }
+@keyframes crystal-spin { from { transform:scale(0) rotate(-150deg) } 58% { transform:scale(1.41) } }
+
+@media (orientation:portrait) {
+  .polar-sky { width:208%; left:-57% }
+  .polar-coast { width:110%; left:-5% }
+  .match.ice { gap:clamp(14px,2.55svh,32px); padding-inline:6px }
+  .match.ice .tools { flex-direction:row; justify-content:center; gap:1.8vw; margin-top:8px }
+  .match.ice .actions,.match.ice .utility { gap:1.8vw }
+  .match.ice .action { gap:.22em; font-size:clamp(14px,3.66vw,21px); padding:7px 2.2vw; min-height:50px; border-radius:16px }
+  .rink-team { font-size:clamp(14px,4.1vw,21px) }
+}
+@media (orientation:portrait) and (max-width:479px) and (max-height:759px) {
+  .match.ice .action { gap:.25em; padding-inline:2vw }
+  .match.ice .utility .icon { display:none }
+  .match.ice .action rt { font-size:.6em; letter-spacing:0 }
+}
+@media (orientation:portrait) and (max-width:479px) and (min-height:760px) {
+  .match.ice { --size:min(95vw,calc(77svh - 211px)) }
+  .match.ice .tools { flex-direction:column; gap:16px }
+  .match.ice .actions,.match.ice .utility { width:90%; gap:3vw }
+  .match.ice .action { flex:1; font-size:17px }
+  .match.ice .utility .action { font-size:15px; min-height:45px }
+  .match.ice .actions .action:only-child { max-width:74% }
+}
+@media (orientation:portrait) and (max-height:759px) {
+  .match.ice { --size:min(95vw,52svh); gap:11px; padding-top:7px; padding-bottom:12px }
+  .ice-turn .sky-prompt { padding-block:5px; font-size:15px }
+  .match.ice .action { min-height:45px; padding-inline:1.85vw }
+  .rink-team { height:43px; font-size:14px }
+}
+@media (max-width:360px) {
+  .match.ice .action { padding-inline:1.6vw; font-size:14px }
+  .match.ice .hint { min-width:44px }
+  .match.ice .hint .icon { display:none }
+  .ice-setup .setup-heading h2 { font-size:18px }
+  .ice-turn .sky-scores { gap:3% }
+}
+@media (orientation:landscape) {
+  .match.ice { --size:min(54vw,88svh,785px) }
+  .match.ice .ice-turn { width:100%; gap:clamp(17px,4svh,40px) }
+  .match.ice .tools { gap:clamp(14px,2svh,22px) }
+  .match.ice .actions,.match.ice .utility { width:96%; gap:5% }
+  .match.ice .action { flex:1; max-width:74%; padding-inline:8px }
+  .rink-team { font-size:clamp(13px,1.37vw,20px); height:clamp(46px,5vw,73px) }
+}
+@media (orientation:landscape) and (max-height:550px), (orientation:landscape) and (max-width:850px) {
+  .match.ice h1 { font-size:clamp(17px,3.26vw,24px) }
+  .match.ice .ice-turn { gap:13px }
+  .match.ice .action { padding-inline:4px; min-height:44px; gap:4px; font-size:15px }
+  .rink-team { height:39px; font-size:13px; gap:1% }
+  .rink-team rt { font-size:8px }
+  .ice-turn .sky-scores { gap:5%; padding:0 }
+  .ice-turn .sky-prompt { padding:.35em .8em; font-size:15px }
+  .match.ice .tools { gap:9px }
+  [data-scene=ice] .result-text h2 { font-size:24px; width:fit-content; margin-inline:auto }
+  [data-scene=ice] .result-text p { font-size:14px }
+}
+@media (orientation:landscape) and (max-width:660px) {
+  .rink-team { font-size:12px; height:36px }
+  .team-face { width:31% }
+  .bearing { font-size:1.12em }
+  .supply { padding-inline:4%; gap:0 }
+  .supply .icon { width:1.12em }
+}
+
+@media (orientation:portrait) and (max-height:514px) {
+  .match.ice { --size:min(95vw,49svh); gap:9px }
+  .supply { padding-inline:3% }
+}
+@media (orientation:landscape) and (max-width:660px) {
+  .match.ice .action rt { font-size:8px; letter-spacing:0 }
+  .match.ice .frost .icon { width:1.55em }
+}
+@media (orientation:landscape) and (max-width:535px) {
+  .match.ice .action { font-size:14px }
+  .match.ice .frost .icon { display:none }
+  .match.ice h1 { font-size:16px; letter-spacing:0 }
+  .match.ice .sky-prompt { font-size:14px; padding-inline:.6em; letter-spacing:0 }
+  .match.ice .sky-prompt rt { font-size:8px; letter-spacing:0 }
+}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important }
   .capture-fx { display:none }

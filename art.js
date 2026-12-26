@@ -490,7 +490,149 @@ const Art = (() => {
     </g>`,'0 0 324 245','finale frog-show');
   }
 
+  // 极地探险。针织帽、围巾和翅膀分层，滑行时各自跟随身体摆动。
+  function iceKit() {
+    const hats = [['orange','#ffe77b','#ff9725','#fb5433','#aa321f'],['blue','#94ffff','#2ec2ff','#3361f7','#283fa3']];
+    return `<svg width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+      <radialGradient id="tux" cx=".34" cy=".15" r=".89">
+        <stop stop-color="#637cb2"/><stop offset=".46" stop-color="#304774"/><stop offset=".83" stop-color="#172959"/><stop offset="1" stop-color="#111c46"/>
+      </radialGradient>
+      <radialGradient id="downy" cx=".42" cy=".31" r=".7">
+        <stop stop-color="white"/><stop offset=".62" stop-color="#fffdf1"/><stop offset="1" stop-color="#b1d9ff"/>
+      </radialGradient>
+      <linearGradient id="beak" x2=".24" y2="1"><stop stop-color="#fff88b"/><stop offset=".6" stop-color="#ffb527"/><stop offset="1" stop-color="#fa7021"/></linearGradient>
+      ${hats.map(([id,a,b,c,d])=>`<radialGradient id="knit-${id}" cx=".32" cy=".19" r=".86">
+        <stop stop-color="${a}"/><stop offset=".44" stop-color="${b}"/><stop offset=".88" stop-color="${c}"/><stop offset="1" stop-color="${d}"/>
+      </radialGradient>`).join('')}
+      <linearGradient id="polar-glass" x1=".15" x2=".78" y2="1">
+        <stop stop-color="#2ccafa"/><stop offset=".6" stop-color="#358aec"/><stop offset="1" stop-color="#4c4cd4"/>
+      </linearGradient>
+      <linearGradient id="polar-snow" x2=".25" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#e5ffff"/><stop offset="1" stop-color="#90edff"/></linearGradient>
+      <g id="frost-star" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        ${Array.from({length:6},(_,i)=>`<path transform="rotate(${60*i})" d="M0 0V-19M-6-15L0-10L6-15"/>`).join('')}
+      </g>
+      <g id="ice-cube">
+        <ellipse cx="51" cy="86" rx="42" ry="10" fill="#163774" opacity=".42"/>
+        <path d="M9 37L22 14Q25 8 34 8H66Q75 8 78 14L91 37V77Q91 89 79 90L22 91Q9 90 9 79Z" fill="#2469bf" stroke="#174795" stroke-width="4"/>
+        <path d="M10 38L25 17H74L90 38V75Q90 84 79 86H22Q10 85 10 75Z" fill="url(#polar-glass)"/>
+        <path d="M11 38L27 44L11 71ZM89 37L76 49L86 76L89 76ZM12 80L29 70L45 85H23Q15 85 12 80" fill="#76f3ff" opacity=".56"/>
+        <path d="M45 85L85 63L77 84ZM25 43L53 57L83 42" fill="#394fc3" opacity=".45"/>
+        <path d="M12 74Q16 82 23 82H46M85 55V45" stroke="#84e7ff" stroke-width="3.5" fill="none"/>
+        <path d="M8 34L21 13Q24 8 32 8H68Q77 8 80 14L92 34Q98 49 81 46Q75 43 70 47Q61 59 55 49Q51 42 39 44Q25 52 23 45Q5 51 8 34" fill="#215bd2" opacity=".8"/>
+        <path d="M8 31L21 11Q25 5 33 5H68Q77 5 80 11L92 31Q98 46 81 42Q74 39 69 44Q62 55 56 45Q50 39 38 40Q26 48 22 41Q5 47 8 31" fill="url(#polar-snow)" stroke="#2875bc" stroke-width="2.3"/>
+        <path d="M16 29L26 14Q28 10 36 10H59M67 10H69" stroke="white" stroke-width="5" fill="none"/>
+        <path d="M35 29Q56 21 64 26L72 31Q40 29 35 29" fill="#a6ecfe"/>
+        <use href="#frost-star" transform="translate(50 63) scale(.8)" color="#e9ffff"/>
+        ${sparkle(21,50,.74)}${sparkle(78,73,.48)}
+      </g>
+      <g id="puffin-eye">
+        <ellipse rx="5.7" ry="7.4" fill="#111833"/>
+        <path d="M-3 4Q0 7 3 3" stroke="#5479ae" stroke-width="1.8" fill="none"/>
+        <circle cx="-1.8" cy="-3" r="2.25" fill="#fff"/><circle cx="2.4" cy="1" r="1.05" fill="#fff"/>
+      </g>
+    </defs></svg>`;
+  }
+
+  function penguin(side, happy = false) {
+    const orange = side === 'orange', yarn = `url(#knit-${side})`, seam = orange ? '#af381d' : '#1d3898';
+    const wing = `<path d="M25 65Q11 67 6 84Q3 95 13 91Q27 85 31 74" fill="url(#tux)" stroke="#14234b" stroke-width="2.6"/>`;
+    const toe = `<path d="M22 99Q24 87 38 89Q47 88 48 100Q48 105 34 106T22 99" fill="url(#beak)" stroke="#913e28" stroke-width="2.5"/>`;
+    return `<g class="skater ${side}">
+      <g class="boots">${toe}<g transform="translate(100 0) scale(-1 1)">${toe}</g></g>
+      <g class="fin">${wing}</g><g transform="translate(100 0) scale(-1 1)"><g class="fin">${wing}</g></g>
+      <path d="M20 67C7 111 92 113 80 67Q48 45 20 67" fill="url(#tux)" stroke="#172549" stroke-width="2.6"/>
+      <ellipse cx="50" cy="83" rx="22" ry="15" fill="url(#downy)"/>
+      <g class="scarf-tail"><path d="M69 70Q70 83 85 82L82 93Q64 96 58 73" fill="${yarn}" stroke="${seam}" stroke-width="2.4"/>
+        <path d="M76 83L74 90" stroke="#fff4c5" stroke-width="3.4"/></g>
+      <path d="M20 63Q11 78 32 81Q50 85 72 81Q87 79 79 62" fill="${yarn}" stroke="${seam}" stroke-width="2.4"/>
+      <g class="polar-head">
+        <path d="M11 46Q14 15 50 15T89 45Q98 76 50 76Q3 76 11 46" fill="url(#tux)" stroke="#11204e" stroke-width="2.7"/>
+        <path d="M18 54C21 32 39 30 50 43C61 30 80 34 82 54Q87 73 50 73T18 54" fill="url(#downy)"/>
+        <g class="penguin-eyes" fill="none">${happy ? '<path d="M28 54Q34 45 40 54M60 54Q66 45 72 54" stroke="#152451" stroke-width="3.8"/>' :
+          '<use href="#puffin-eye" x="34" y="52"/><use href="#puffin-eye" x="66" y="52"/>'}</g>
+        <g fill="#ff9482"><ellipse cx="26" cy="61" rx="6.3" ry="3.6"/><ellipse cx="74" cy="61" rx="6.3" ry="3.6"/></g>
+        <path d="M43 59Q50 72 57 59" fill="#fb6c32" stroke="#a8472e" stroke-width="1.7"/>
+        <path d="M42 58Q50 49 58 58Q57 62 50 62T42 58" fill="url(#beak)" stroke="#b95a1c" stroke-width="1.45"/>
+        <g class="bobble">
+          <circle cx="48" cy="10" r="10" fill="url(#downy)" stroke="${seam}" stroke-width="2.5"/>
+          <path d="M15 31C21 2 75 3 84 31Z" fill="${yarn}" stroke="${seam}" stroke-width="2.4"/>
+          <path d="M26 25Q33 16 39 16M45 15L47 15" stroke="#fff" stroke-width="3.6" opacity=".57"/>
+          <path d="M12 31Q46 19 87 31Q93 34 89 43Q88 45 81 43Q52 33 16 44Q6 46 10 34Z" fill="${yarn}" stroke="${seam}" stroke-width="2.5"/>
+          <path d="M15 34Q47 23 85 34" fill="none" stroke="#fff" stroke-width="2" opacity=".53"/>
+          <path d="M19 35L20 40M27 33L28 38M35 32L36 37M44 31V36M53 31V36M62 32L61 37M79 35L78 40" stroke="${seam}" stroke-width="2.6" opacity=".47"/>
+          ${orange ? star(71,34,.44,'#ffeb77') : '<use href="#frost-star" transform="translate(71 34) scale(.38)" color="white"/>'}
+        </g>
+      </g></g>`;
+  }
+
+  function iceWorld() {
+    const tree = `<path fill="#3471a3" d="M0-115L-23-67H-13L-34-32H-18L-41 2Q-8 16 41 2L18-32H34L13-67H23Z"/>
+      <path fill="url(#polar-snow)" d="M0-120Q-7-107-21-75Q-31-59-9-68Q0-60 10-68Q31-59 21-75Z
+      M-9-61L-30-34Q-41-16-14-29Q3-18 14-29Q43-18 30-34L11-61Q2-54-9-61
+      M-13-22L-39 5Q-47 17-14 7Q0 20 17 7Q43 17 39 5L15-22Q0-11-13-22"/>`;
+    const hills = `<path fill="#76a9df" d="M0 219L114 67L141 108L222 0L401 233L522 122L630 239L751 81L849 173L942 32L1080 193L1200 67V330H0"/>
+      <path fill="#427bbb" d="M222 0L183 179L148 147L85 275L389 235M751 81L715 225L699 192L637 245H864M942 32L884 239L847 174"/>
+      <path fill="#d6faff" d="M45 156L114 67L146 100L222 0L322 129L259 86L245 106L223 68L173 138L151 127L123 180L110 130L88 145L87 132M697 151L751 81L825 152L757 128L746 146L741 123M888 114L942 32L1030 134L955 98L942 130L932 92"/>
+      <path fill="#98dbf8" d="M0 157Q146 258 338 213T813 248Q1100 134 1200 234V326H0Z"/>
+      <path fill="url(#polar-snow)" d="M0 218Q183 246 336 276T684 273T1200 177V340H0Z"/>`;
+    const shore = `<g transform="translate(53 269) scale(1.45)">${tree}</g>
+      <g transform="translate(126 283) scale(.96)">${tree}</g>
+      <g transform="translate(1101 214) scale(1.12)">${tree}</g><g transform="translate(1174 228) scale(1.72)">${tree}</g>
+      <path d="M0 263Q116 211 338 337H0M1200 202Q1030 194 793 332H1200" fill="url(#polar-snow)"/>`;
+    return `<div class="ice-world">${svg(`<defs><linearGradient id="northern-light" x2="0" y2="1">
+       <stop stop-color="#7fffe9" stop-opacity="0"/><stop offset=".84" stop-color="#79fff1" stop-opacity=".5"/><stop offset="1" stop-color="#b2ffdb"/>
+       </linearGradient></defs>
+       <path class="aurora" fill="url(#northern-light)" d="M-300-60H1280V10Q900 314 676 134T97 138T-300 39"/>
+       <path class="aurora" fill="url(#northern-light)" opacity=".55" d="M-100-100H1250V206C950 156 858 7 600 107S100 320-100 219"/>`,
+       '0 0 1200 320','polar-sky')}
+      ${Array.from({length:32},(_,i)=>`<i style="left:${(i*47)%98}%;top:${(i*i*53+8*i)%91}%;--n:${i%4};animation-delay:-${i*.47}s"></i>`).join('')}
+      ${svg(hills+shore,'0 0 1200 328','polar-coast')}</div>`;
+  }
+
+  function iceCard() {
+    return `<span class="scene">
+      ${[0,1].map(i=>svg(`<g transform="translate(${i?37:108} 22) scale(1.18) rotate(${i?9:-9} 50 60)">
+        ${penguin(i?'blue':'orange',!!i)}</g><use href="#ice-cube" transform="translate(${i?144:16} 59) scale(1.02)"/>
+        <use href="#frost-star" transform="translate(${i?197:65} 26) scale(.78)" color="#fff"/>
+        ${sparkle(i?19:139,58,1.2)}${sparkle(i?129:105,21,.74)}`,'0 0 260 151','polar-pair')).join('')}
+    </span>`;
+  }
+
+  function iceParty(mood, winner) {
+    if (mood !== 'win') {
+      return svg(`<g class="celebrant">
+        <g transform="translate(22 1) scale(1.96)">${penguin('orange',mood === 'draw')}</g>
+        ${mood === 'hug' ? heart() : star(120,195,2.3)}
+        <g class="left-arm">${paw(65,186,'#334876',-28)}</g>
+        <g class="right-arm">${paw(174,186,'#334876',28)}</g></g>
+        ${sparkle(22,127,1.5)}${sparkle(210,48,1.24)}`, '-14 -18 268 266','finale');
+    }
+    const [glide,land,shine,fish] = winBeats.ice;
+    return svg(`<g data-skater="${winner}" style="--glide:${glide}s;--touch:${land}s;--shine:${shine}s;--fish:${fish}s">
+      <path class="light-ribbon" d="M-35 50Q30 1 125 42T372 2" stroke="#88fff3" stroke-width="19" fill="none" opacity=".64"/>
+      <path d="M-30 199L35 96L70 145L114 116L215 149L301 92L368 182V299H-30" fill="#72baf5"/>
+      <path d="M8 139L35 96L70 145L39 124L29 135L28 121M258 121L301 92L326 125L300 109L291 120L290 110" fill="white"/>
+      <ellipse cx="167" cy="247" rx="260" ry="91" fill="url(#polar-snow)"/>
+      <ellipse cx="167" cy="213" rx="125" ry="16" fill="#3a79c8" opacity=".26"/>
+      <path d="M85 175V199C84 230 251 230 251 199V175" fill="url(#polar-glass)" stroke="#416ec2" stroke-width="3"/>
+      <ellipse cx="168" cy="176" rx="83" ry="22" fill="url(#polar-snow)" stroke="white" stroke-width="4"/>
+      <ellipse cx="168" cy="177" rx="51" ry="12" fill="#458bcc" opacity=".37"/>
+      <g class="ice-champion"><g transform="translate(106 46) scale(1.23)">${penguin(winner,true)}</g></g>
+      ${[58,114,219,273].map((x,i)=>`<g transform="translate(${x} ${i===1||i===2?39:88})">
+        <g class="award-snow" style="--lag:${i*.063}s"><use href="#frost-star" color="#fff" transform="scale(${i%3?.61:1.05})"/></g></g>`).join('')}
+      <g class="fish-medal">
+        <path d="M146 194L151 231L168 222L185 231L190 194" fill="#fa4e41" stroke="#b63435" stroke-width="2.5"/>
+        <circle cx="168" cy="192" r="27" fill="url(#beak)" stroke="#c56920" stroke-width="3"/>
+        <circle cx="168" cy="191" r="22" fill="#ffad22" stroke="#fffaca" stroke-width="2"/>
+        <path d="M150 191Q163 171 177 188L185 182V200L177 194Q164 211 150 191Z" fill="#fff59b" stroke="#c0681b" stroke-width="2"/>
+        <circle cx="159" cy="190" r="2.4" fill="#73331e"/>
+        ${sparkle(188,175,1)}${sparkle(142,199,.79)}
+      </g>${sparkle(31,60,1.3)}${sparkle(237,104,.95)}${sparkle(266,192,1.48)}
+      </g>`, '0 0 336 242','finale');
+  }
+
   function avatar(game) {
+    if (game === 'ice') return svg(penguin('orange'),'0 -2 100 112','avatar');
     if (game === 'halma') return svg(frog('g'),'0 0 100 100','avatar');
     if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'avatar');
     if (game === 'jungle') return animal(6, 'avatar');
@@ -528,6 +670,7 @@ const Art = (() => {
     jungle: [.35, .54, .82, 1.19],
     reversi: [.13, .65, .98, 1.33],
     halma: [.29, .51, .8, 1.16],
+    ice: [.1, .72, .92, 1.22],
   };
 
   function fiveStars(winner) {
@@ -686,6 +829,7 @@ const Art = (() => {
   }
 
   function finale(game, mood, winner, rank = 6) {
+    if (game === 'ice') return iceParty(mood,winner ?? 'orange');
     if (game === 'halma') return frogFestival(mood,winner ?? 'g');
     if (game === 'reversi') return skyParty(mood, winner ?? 'sun');
     if (mood === 'win') {
@@ -803,6 +947,7 @@ const Art = (() => {
     planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks, winBeats,
     skyKit, skyFace, skyWorld, flipPath, flipTiming,
     frogKit, frog, lilyPond, pondCorner,
+    iceKit, penguin, iceWorld, iceCard,
   };
 })();
 

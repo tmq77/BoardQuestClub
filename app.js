@@ -74,12 +74,26 @@
         ['同一局面轮到同一队三次，算和棋。','tóng yí jú miàn lún dào tóng yí duì sān cì, suàn hé qí'],
       ],
     },
+    ice: {
+      name: '冰块封路棋', pinyin: 'bīng kuài fēng lù qí', friend: '小企鹅', reading: 'xiǎo qǐ é',
+      rules: [
+        ['橙队先走，橙朝上，蓝朝下。','chéng duì xiān zǒu, chéng cháo shàng, lán cháo xià'],
+        ['先到对面同色旗子那一排就赢！','xiān dào duì miàn tóng sè qí zi nà yì pái jiù yíng'],
+        ['点金箭头，上下左右走一格。','diǎn jīn jiàn tóu, shàng xià zuǒ yòu zǒu yì gé'],
+        ['紧挨对手，能跳到它身旁的空格。','jǐn āi duì shǒu, néng tiào dào tā shēn páng de kòng gé'],
+        ['走之前，可以先放一块冰。','zǒu zhī qián, kě yǐ xiān fàng yí kuài bīng'],
+        ['点放冰块，再点雪花。能撤回哦。','diǎn fàng bīng kuài, zài diǎn xuě huā, néng chè huí o'],
+        ['旗子那排不能放冰。两队都要留条路。','qí zi nà pái bù néng fàng bīng, liǎng duì dōu yào liú tiáo lù'],
+        ['同样的局面轮到同一队三次，和棋。','tóng yàng de jú miàn lún dào tóng yí duì sān cì, hé qí'],
+      ],
+    },
   };
   const levels = {
     easy: ['新手', 'xīn shǒu'], normal: ['进阶', 'jìn jiē'], hard: ['挑战', 'tiǎo zhàn'],
   };
-  const frogLevels = { ...levels, master:['大师','dà shī'], expert:['棋圣','qí shèng'] };
+  const extendedLevels = { ...levels, master:['大师','dà shī'], expert:['棋圣','qí shèng'] };
   const sides = {
+    orange: ['橙队','chéng duì'], blue: ['蓝队','lán duì'],
     g: ['绿蛙', 'lǜ wā'], p: ['粉蛙', 'fěn wā'],
     sun: ['太阳', 'tài yáng'], moon: ['月亮', 'yuè liang'],
     r: ['红方', 'hóng fāng'], b: ['黑方', 'hēi fāng'], w: ['白方', 'bái fāng'],
@@ -89,7 +103,8 @@
   const teams = ['#ed5658', '#eda31c', '#2784ed', '#19ae80'];
   let game, state, mode, level;
   let skySize = 6, flipping = false;
-  let frogSize = 6, hopping = false;
+  let frogSize = 6, travelling = false;
+  let rinkSize = 5, placing = false;
   let selected, hint, timer, message;
   let soundOn = true;
   let audio, sounds;
@@ -138,17 +153,17 @@
     clearTimeout(timer);
     closeDialog();
     state = null;
-    hopping = false;
+    travelling = false;
     const cards = Object.entries(games).map(([id, entry]) => `
       <button class="tile ${id}" data-game="${id}" aria-label="${entry.name}">
-        <span class="scene">
+        ${id === 'ice' ? Art.iceCard() : `<span class="scene">
           ${svg(`${Art.cloud(-24,46,.97,'#ffffff92')}${Art.cloud(230,90,1.2,'#ffffffa6')}
             ${Art.star(45,42,.68)}${Art.star(249,74,.47)}
             ${id === 'flight' ? Art.cloud(170,166,1.65) : `<path d="M0 165Q10 142 28 151Q41 116 75 157T205 152Q244 129 255 154Q288 120 300 145V220H0" fill="#fff" opacity=".4"/>
             ${Art.flower(21,181,.68,'#fff')}${Art.flower(268,173,.85,'#fff')}`}`,
             '0 0 290 220', 'scene-back')}
           ${Art.picture(id)}
-        </span>
+        </span>`}
         <span class="caption">${label(entry.name,entry.pinyin)}<span class="go">${icon('play')}</span></span>
       </button>`).join('');
     app.innerHTML = `<section class="camp">
@@ -188,19 +203,35 @@
       ${Art.star(232,69,.78)}`,'0 0 276 101','frog-guide');
   }
 
+  function iceSizes() {
+    return `<div class="modes sizes" role="group" aria-label="冰场大小">
+      ${[5,7].map(n => `<button data-rink="${n}" aria-pressed="${rinkSize === n}">
+        <span>${n}×${n}</span>${n===5 ? label('小冰湾','xiǎo bīng wān') : label('大冰原','dà bīng yuán')}</button>`).join('')}
+    </div>`;
+  }
+
+  function iceGuide() {
+    return svg(`<g transform="translate(7 5) scale(.6)">${Art.penguin('orange')}</g>
+      <g transform="translate(76 7) scale(.6)">${Art.penguin('blue')}</g>
+      <path d="M52 19Q85-15 151 37L143 20M151 37H133" stroke="#ffec7e" fill="none" stroke-width="5"/>
+      ${Art.star(168,48,.91)}
+      <use href="#ice-cube" transform="translate(206 7) scale(.63)"/>`,'0 -6 277 85','ice-guide');
+  }
+
   function hideLevels() {
-    return mode === 'local' && ['flight','reversi','halma'].includes(game);
+    return mode === 'local' && ['flight','reversi','halma','ice'].includes(game);
   }
 
   function setup() {
     const entry = games[game];
     const local = game === 'flight' ? label('同屏四人','tóng píng sì rén') : label('同屏两人','tóng píng liǎng rén');
     const pictures = [Art.sprout(25,40,.9), Art.flower(25,20,.94,'#ff994d'), Art.star(25,24,1.03)];
-    if (game === 'halma') {
+    const extended = game === 'halma' || game === 'ice';
+    if (extended) {
       pictures.push(Art.star(15,25,.7) + Art.star(35,19,.67),
         Art.star(11,29,.54) + Art.star(39,29,.54) + Art.star(25,17,.8));
     }
-    const choices = Object.entries(game === 'halma' ? frogLevels : levels).map(([id, title], i) => `
+    const choices = Object.entries(extended ? extendedLevels : levels).map(([id, title], i) => `
       <button data-level="${id}" aria-pressed="${level === id}">
         ${svg(pictures[i],'0 0 50 53')}${label(...title)}
       </button>`).join('');
@@ -212,13 +243,13 @@
         <button data-mode="solo" aria-pressed="${mode === 'solo'}">${icon('solo')}${label('和电脑玩','hé diàn nǎo wán')}</button>
         <button data-mode="local" aria-pressed="${mode === 'local'}">${icon('local')}${local}</button>
       </div>
-      ${game === 'reversi' ? boardSizes() : game === 'halma' ? frogSizes() : ''}
+      ${game === 'reversi' ? boardSizes() : game === 'halma' ? frogSizes() : game === 'ice' ? iceSizes() : ''}
       <div class="level-group" ${hideLevels() ? 'hidden' : ''}>
         <h3>${label('选择难度','xuǎn zé nán dù')}</h3>
         <div class="levels" role="group" aria-label="难度">${choices}</div>
       </div>
       ${action('start', icon('play') + label('开始对局','kāi shǐ duì jú'), 'primary')}
-    </div>`, game === 'halma' ? 'setup sky-setup pond-setup' : game === 'reversi' ? 'setup sky-setup' : 'setup');
+    </div>`, extended ? `setup sky-setup pond-setup ${game}-setup` : game === 'reversi' ? 'setup sky-setup' : 'setup');
   }
 
   function help() {
@@ -228,6 +259,7 @@
       ${game === 'jungle' ? animalGuide() : ''}
       ${game === 'reversi' ? skyGuide() : ''}
       ${game === 'halma' ? frogGuide() : ''}
+      ${game === 'ice' ? iceGuide() : ''}
       <ul>${games[game].rules.map(rule => `<li>${label(...rule)}</li>`).join('')}</ul>
       ${action('dismiss', label('知道啦','zhī dào la'),'primary')}
     </div>`);
@@ -556,7 +588,7 @@
       const start = pad(route[index]), end = pad(route[index+1]);
       const text = app.querySelector('.sky-prompt');
       if (index === 0) {
-        hopping = true;
+        travelling = true;
         pond.setAttribute('aria-busy','true');
         pond.classList.add('travelling');
         pond.querySelector('.hop-trail')?.remove();
@@ -597,7 +629,184 @@
     }
   }
 
+  const cubeIcon = () => svg('<use href="#ice-cube"/>','0 0 100 100','icon');
+  function iceActions(busy) {
+    const queued = selected !== null;
+    const title = placing ? label('取消','qǔ xiāo') : queued ? label('撤回','chè huí') : label('放冰块','fàng bīng kuài');
+    const usable = !busy && (placing || queued || Games.ice.blocks(state).length > 0);
+    return `<button class="action frost" data-action="frost" ${usable?'':'disabled'} aria-pressed="${placing||queued}">
+      ${queued||placing ? icon('replay') : cubeIcon()}${title}</button>` +
+      (hasHint() ? action('hint',icon('hint') + label('提示','tí shì'),'hint') : '');
+  }
+
+  function iceTurn(busy) {
+    const scores = ['orange','blue'].map(side => {
+      const active = state.turn === side && !state.winner;
+      const remaining = state.stock[side] - (active && selected !== null ? 1 : 0);
+      return `<div class="rink-team ${side}" ${active ? 'aria-current="true"' : ''}>
+        ${svg(Art.penguin(side),'0 -2 100 112','team-face')}${label(...sideName(side))}
+        <span class="bearing" aria-label="${side==='orange'?'向上':'向下'}">${side==='orange'?'↑':'↓'}</span>
+        <span class="supply" aria-label="还剩 ${remaining} 块冰">${cubeIcon()}<b>${remaining}</b></span>
+      </div>`;
+    }).join('');
+    let prompt;
+    if (state.winner) prompt = status(false);
+    else if (busy) prompt = label('蓝队想一想','lán duì xiǎng yi xiǎng');
+    else if (message) prompt = message;
+    else if (placing) prompt = label('点雪花，放一块冰','diǎn xuě huā, fàng yí kuài bīng');
+    else if (selected !== null) prompt = label('冰放好啦，点箭头走','bīng fàng hǎo la, diǎn jiàn tóu zǒu');
+    else if (!state.last) prompt = label('点金箭头，去找橙旗','diǎn jīn jiàn tóu, qù zhǎo chéng qí');
+    else prompt = label(...sideName(state.turn)) + label('点金箭头走','diǎn jīn jiàn tóu zǒu');
+    return `<div class="turn sky-turn ice-turn" role="status"><div class="sky-scores">${scores}</div>
+      <div class="sky-prompt">${prompt}</div></div>`;
+  }
+
+  function iceBoard(busy) {
+    const { size,board,turn,last,winner } = state;
+    const from = board.indexOf(turn);
+    const available = busy || winner ? [] : placing ? Games.ice.blocks(state) : Games.ice.moves(state,selected);
+    const cells = board.map((piece,at) => {
+      const cls = ['floe'];
+      const row = Math.floor(at/size), col = at%size;
+      const goal = !row ? 'orange' : row === size-1 ? 'blue' : null;
+      const enabled = available.includes(at);
+      let name = `${row+1} 行 ${col+1} 列`, content = '';
+      if (goal) {
+        cls.push('finish',goal);
+        name += ` ${sideName(goal)[0]}终点`;
+        if (!piece && !enabled) content = svg(`<path d="M26 84V16" stroke="#215287" stroke-width="8"/>
+          <circle cx="26" cy="14" r="7" fill="#ffe471" stroke="#9d622e" stroke-width="3"/>
+          <path d="M30 22Q43 10 59 20T89 21V59Q76 67 58 58T30 60Z" fill="currentColor" stroke="#fff" stroke-width="4"/>
+          <path d="M43 25V53M56 29V54" stroke="#fff" stroke-opacity=".48" stroke-width="6"/>`,'0 0 100 100','finish-flag');
+      }
+      if (piece === 'ice' || at === selected) {
+        cls.push('frozen');
+        if (at === selected) cls.push('queued');
+        if (last?.block === at) cls.push('fresh');
+        name += at === selected ? ' 待放冰块' : ' 冰块';
+        content = cubeIcon();
+      } else if (piece) {
+        cls.push('occupied');
+        if (!winner && piece === turn) cls.push('ready');
+        name += ' '+sideName(piece)[0]+'企鹅';
+        content = `<span class="racer">${svg(Art.penguin(piece),'0 -2 100 112','skier')}</span>`;
+      } else if (enabled) {
+        if (placing) {
+          name += ' 可以放冰块';
+          cls.push('snow-site');
+          content = svg('<use href="#frost-star"/>','-26 -26 52 52','site-snow');
+        } else {
+          const x = col-from%size, y = row-Math.floor(from/size);
+          const jump = Math.abs(x)+Math.abs(y)===2;
+          let arrow = jump ? 'M-14 1L0-13L14 1M-14 15L0 1L14 15' : 'M-15-1L0-16L15-1M0-14V17';
+          let aim = `rotate(${Math.atan2(y,x)*180/Math.PI+90})`;
+          if (x && y) {
+            // 拐弯时，箭头先朝着对手，再指向落点。
+            const vertical = board[from+y*size] !== null && board[from+y*size] !== 'ice';
+            arrow = 'M-17 10H-2Q8 10 8 0V-16M-3-5L8-16L19-5';
+            aim = `scale(${x} ${-y})` + (vertical ? ' matrix(0 -1 -1 0 0 0)' : '');
+          }
+          name += jump ? ' 借力跳' : ' 走一步';
+          cls.push('stride');
+          content = `<span class="step-disc">${svg(`<path transform="${aim}"
+            d="${arrow}" fill="none" stroke="currentColor" stroke-width="8"/>`,'-32 -32 64 64')}</span>`;
+        }
+      }
+      if (at===hint) {
+        cls.push('ice-hint');
+        name += ' 推荐';
+      }
+      return `<button class="${cls.join(' ')}" data-at="${at}" ${enabled?'':'disabled'} aria-label="${name}">${content}</button>`;
+    }).join('');
+    return `<div class="frame"><div class="board ice ${placing?'choosing':''}" role="group"
+      aria-label="冰块封路棋 ${size} 行 ${size} 列" style="--n:${size}" aria-busy="${busy}">${cells}</div></div>`;
+  }
+
+  function iceHint() {
+    const planned = Games.ice.pick(state,'hard',placing ? 'ice' : selected ?? undefined);
+    if (!planned) return;
+    const [to,block] = planned;
+    placing = block !== null && selected === null;
+    hint = placing ? block : to;
+    message = placing ? label('先冻住这里','xiān dòng zhù zhè lǐ') : label('试试这个箭头','shì shi zhè ge jiàn tóu');
+    play();
+  }
+
+  function raiseIce(cell) {
+    playSound('freeze');
+    if (lowMotion.matches) return;
+    cell.classList.add('icing');
+    cell.insertAdjacentHTML('beforeend',svg([0,1,2,3,4,5].map(i=>`<g transform="rotate(${i*60})">
+      <g class="frost-chip">${Art.sparkle(0,-27,i%2?.9:1.26)}</g></g>`).join(''),'-50 -50 100 100','burst'));
+  }
+
+  function tapIce(at) {
+    if (!placing) return move(at,selected);
+    if (!Games.ice.blocks(state).includes(at)) return;
+    const guided = hint === at;
+    placing = false;
+    selected = at;
+    hint = null;
+    message = '';
+    if (guided) iceHint();
+    else play();
+    raiseIce(app.querySelector(`[data-at="${at}"]`));
+  }
+
+  function skate() {
+    const { from,to,side,block,via } = state.last;
+    const { size } = state;
+    const botIce = mode === 'solo' && side==='blue' && block !== null;
+    if (lowMotion.matches) {
+      if (botIce) playSound('freeze');
+      playSound('move',side==='blue');
+      return play();
+    }
+    travelling = true;
+    const rink = app.querySelector('.board.ice');
+    const cell = i => rink.querySelector(`[data-at="${i}"]`);
+    const prompt = app.querySelector('.sky-prompt');
+    rink.setAttribute('aria-busy','true');
+    rink.classList.add('skating');
+    rink.querySelector('.ice-hint')?.classList.remove('ice-hint');
+    for (const button of app.querySelectorAll('.actions button,.floe:enabled')) button.disabled = true;
+    if (botIce) {
+      const placed = cell(block);
+      placed.classList.add('frozen','queued');
+      placed.innerHTML = cubeIcon();
+      raiseIce(placed);
+      app.querySelector('.rink-team.blue b').textContent = state.stock.blue;
+      prompt.innerHTML = label('蓝队放冰啦','lán duì fàng bīng la');
+      timer = setTimeout(go,530);
+    } else go();
+
+    function go() {
+      const jump = via !== null;
+      const duration = jump ? 680 : 470;
+      const start = cell(from);
+      // 位移以一格为单位。转向跳的最高点经过对手，旋转屏幕也会落在正确的位置。
+      const dx = i => (i%size-from%size)*100;
+      const dy = i => (Math.floor(i/size)-Math.floor(from/size))*100;
+      const lean = Math.sign(dx(to)) || (side==='orange' ? 1 : -1);
+      start.classList.add('moving',jump?'vault':'glide');
+      start.style.cssText = `--dx:${dx(to)}%;--dy:${dy(to)}%;--lean:${lean};--travel:${duration}ms`;
+      if (jump) {
+        start.style.setProperty('--mx',`${dx(via)}%`);
+        start.style.setProperty('--my',`${dy(via)}%`);
+      }
+      prompt.innerHTML = jump ? label('借力跳！','jiè lì tiào') : label('哧溜，滑过去！','chī liū, huá guò qù');
+      playSound('skate',{ jump, duration, side });
+      cell(to).style.setProperty('--travel',duration+'ms');
+      cell(to).insertAdjacentHTML('beforeend',svg(`<ellipse class="skid" cy="32" rx="35" ry="12" stroke="white" stroke-width="4" fill="none"/>
+        ${[-1,1].map(k=>`<g transform="translate(${28*k} 31) scale(${k} 1)">
+          <path class="spray" fill="#fff" d="M0 0Q1-16 16-18Q18-10 0 0M5 2Q19-6 26 1Q24 7 5 2"/></g>`).join('')}`,
+        '-50 -50 100 100','burst'));
+      timer = setTimeout(play,duration+100);
+    }
+  }
+
   function board(busy) {
+    if (game === 'ice') return iceBoard(busy);
     if (game === 'halma') return pondBoard(busy);
     if (game === 'reversi') return skyBoard(busy);
     if (game === 'flight') return flightBoard(busy);
@@ -811,7 +1020,7 @@
 
   function play(moved = false) {
     clearTimeout(timer);
-    hopping = false;
+    travelling = false;
     const finished = state.winner !== null;
     flipping = moved && game === 'reversi' && !lowMotion.matches;
     const busy = flipping || (!finished && mode === 'solo' && state.turn !== Games.human[game]);
@@ -819,6 +1028,7 @@
     let controls;
     if (finished && !flipping) controls = action('result',label('看结果','kàn jié guǒ'),'primary');
     else if (game === 'flight') controls = flightActions(busy);
+    else if (game === 'ice') controls = iceActions(busy);
     else controls = hasHint() ? action('hint',icon('hint') + label('看提示','kàn tí shì'),'hint') : '';
     const side = flipping ? state.board[state.last] : state.winner ?? state.turn;
     const color = teams[side] || { b:game === 'jungle' ? '#2784ed' : '#423a39', w:'#fff', r:'#e35843', draw:'#39b491' }[side];
@@ -826,7 +1036,7 @@
     app.innerHTML = `<section class="match ${game}" data-turn="${side}">
       <header>${control('leave','home','返回选棋')}
         <h1>${label(entry.name,entry.pinyin)}</h1>${volume()}</header>
-      ${game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) : `<div class="turn" role="status">${portrait}
+      ${game === 'ice' ? iceTurn(busy) : game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) : `<div class="turn" role="status">${portrait}
         <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
       </div>`}
       ${board(busy)}
@@ -857,7 +1067,8 @@
   function start() {
     closeDialog();
     if (hideLevels()) level = 'easy';
-    const size = game === 'reversi' ? skySize : game === 'halma' ? frogSize : undefined;
+    placing = false;
+    const size = game === 'reversi' ? skySize : game === 'halma' ? frogSize : game === 'ice' ? rinkSize : undefined;
     state = Games[game].start(size);
     selected = hint = null;
     message = '';
@@ -866,6 +1077,12 @@
 
   function move(...args) {
     if (!Games[game].play(state,...args)) return false;
+    if (game === 'ice') {
+      selected = hint = null;
+      message = '';
+      skate();
+      return true;
+    }
     if (game === 'halma' && !lowMotion.matches) {
       message = '';
       selected = hint = null;
@@ -1080,12 +1297,13 @@
   function computer() {
     if (dialog.open || !state || state.winner !== null) return;
     const next = Games[game].pick(state, level);
-    if (game === 'xiangqi' || game === 'jungle' || game === 'halma') move(...next);
+    if (game === 'xiangqi' || game === 'jungle' || game === 'halma' || game === 'ice') move(...next);
     else move(next);
   }
 
   function showHint() {
     if (!hasHint() || game === 'flight') return;
+    if (game === 'ice') return iceHint();
     if (game === 'gomoku' || game === 'reversi') hint = Games[game].pick(state, 'hard');
     else {
       const next = Games[game].pick(state, 'hard', selected) || Games[game].pick(state,'hard');
@@ -1096,6 +1314,7 @@
   }
 
   function tapCell(at) {
+    if (game === 'ice') return tapIce(at);
     if (game === 'halma') return tapFrog(at);
     if (game === 'gomoku') return move(at);
     if (game === 'reversi') {
@@ -1148,6 +1367,7 @@
       if (game === 'xiangqi') caption = label('咚咚锵，棋王登场！','dōng dōng qiāng, qí wáng dēng chǎng');
       if (game === 'flight') caption = label('四架飞机都到家啦！','sì jià fēi jī dōu dào jiā la');
       if (game === 'halma') caption = label('呱呱，全队过河啦！','guā guā, quán duì guò hé la');
+      if (game === 'ice') caption = label('冲线啦！金鱼奖章送给你！','chōng xiàn la, jīn yú jiǎng zhāng sòng gěi nǐ');
       if (game === 'jungle') caption = label(...Art.animals[rank]) + label('戴上皇冠啦！','dài shàng huáng guān la');
       if (game === 'reversi') caption = state.winner === 'sun' ? label('太阳跳起彩虹舞！','tài yáng tiào qǐ cǎi hóng wǔ') :
         label('月亮戴上星星皇冠！','yuè liang dài shàng xīng xing huáng guān');
@@ -1213,14 +1433,15 @@
       playSound('enter');
       return setup();
     }
-    if (data.level || data.mode || data.size || data.frogs) {
+    if (data.level || data.mode || data.size || data.frogs || data.rink) {
+      if (data.rink) rinkSize = Number(data.rink);
       if (data.frogs) frogSize = Number(data.frogs);
       if (data.size) skySize = Number(data.size);
       mode = data.mode || mode;
       level = data.level || level;
-      dialog.querySelectorAll('[data-mode],[data-level],[data-size],[data-frogs]').forEach(option => {
+      dialog.querySelectorAll('[data-mode],[data-level],[data-size],[data-frogs],[data-rink]').forEach(option => {
         const pressed = option.dataset.mode === mode || option.dataset.level === level ||
-          Number(option.dataset.size) === skySize || Number(option.dataset.frogs) === frogSize;
+          Number(option.dataset.size) === skySize || Number(option.dataset.frogs) === frogSize || Number(option.dataset.rink) === rinkSize;
         option.setAttribute('aria-pressed',String(pressed));
       });
       dialog.querySelector('.level-group').hidden = hideLevels();
@@ -1237,7 +1458,14 @@
       case 'rules': return help();
       case 'result': return showResult();
     }
-    if (!state || flipping || hopping || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
+    if (!state || flipping || travelling || state.winner !== null || (mode === 'solo' && state.turn !== Games.human[game])) return;
+    if (data.action === 'frost') {
+      placing = !placing && selected === null;
+      hint = selected = null;
+      message = '';
+      playSound('select');
+      return play();
+    }
     if (data.action === 'hint') return showHint();
     if (data.action === 'roll') return roll();
     if (data.at != null) return tapCell(Number(data.at));
@@ -1245,6 +1473,7 @@
     if (data.pick != null) return movePlane(Number(data.pick));
   });
 
-  document.querySelector('#landscape').innerHTML = Art.skyKit() + Art.frogKit() + Art.skyWorld() + Art.lilyPond() + Art.landscape();
+  document.querySelector('#landscape').innerHTML = Art.skyKit() + Art.frogKit() + Art.iceKit() +
+    Art.skyWorld() + Art.lilyPond() + Art.iceWorld() + Art.landscape();
   home();
 })();

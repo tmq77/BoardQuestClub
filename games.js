@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g', ice: 'orange' };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g', ice: 'orange', crab:'red', mushroom:'red' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -830,6 +830,252 @@ const Games = (() => {
   }
   const ice = { start:startIce, play:playIce, pick:pickIce, moves:iceMoves, blocks:iceBlocks };
 
+  // 两款小动物棋共用阵营、计分和人机搜索。规则层返回整步动作，动画沿用同一份记录。
+  const rival = side => side === 'red' ? 'blue' : 'red';
+  function wildStart(size, game) {
+    if (size !== 5 && size !== 7) throw new RangeError('请选择小盘或大盘');
+    const score = { red:0, blue:0 };
+    const state = { size, turn:human[game], winner:null, last:null, score, passed:null, quiet:0 };
+    if (game === 'crab') {
+      const { points, radius } = beachMap(size);
+      state.goal = radius;
+      state.tide = size === 5 ? 32 : 48;
+      state.board = points.map(({ x,y }) => {
+        const depth = radius-Math.abs(y);
+        const occupied = !depth || (depth===1 && Math.abs(x)<=1) ||
+          (radius===3 && depth===2 && Math.abs(x)<1);
+        return occupied ? (y>0 ? 'red' : 'blue') : null;
+      });
+    } else {
+      state.board = Array(size*size).fill(null);
+      state.board[size-1] = state.board[size*(size-1)] = 'red';
+      state.board[0] = state.board[size*size-1] = 'blue';
+      score.red = score.blue = 2;
+    }
+    state.positions = [positionKey(state)];
+    return state;
+  }
+
+  function settled({ red,blue }) {
+    return red === blue ? 'draw' : red > blue ? 'red' : 'blue';
+  }
+
+  function recordWild(s, progress) {
+    // 推下水或有新蘑菇长出后，棋子总数变了，旧局面不会重现。
+    const key = positionKey(s);
+    if (progress) s.positions = [];
+    s.positions.push(key);
+    if (!s.winner && s.positions.filter(k=>k===key).length>=3) s.winner = 'draw';
+  }
+
+  const beaches = new Map();
+  function beachMap(size) {
+    if (beaches.has(size)) return beaches.get(size);
+    const radius = (size-1)/2, points = [];
+    const dirs = [[1,0],[.5,1],[-.5,1],[-1,0],[-.5,-1],[.5,-1]];
+    for (let y=-radius;y<=radius;y++) {
+      const half = radius-Math.abs(y)/2;
+      for (let x=-half;x<=half;x++) {
+        const ring = Math.max(Math.abs(y), Math.abs(x)+Math.abs(y)/2);
+        points.push({ x,y,ring, col:x+half });
+      }
+    }
+    for (const p of points) {
+      p.near = dirs.map(([dx,dy])=>points.findIndex(q=>q.x===p.x+dx && q.y===p.y+dy));
+    }
+    const map = { radius, points };
+    beaches.set(size,map);
+    return map;
+  }
+
+  // 任点队中一只，从队尾开始找整条直线。落点是队首前面一格，可能有对手。
+  function crabActions({ board,size,turn,winner }, only) {
+    if (winner) return [];
+    const { points } = beachMap(size);
+    const moves = [];
+    for (let from=0;from<board.length;from++) {
+      if (board[from]!==turn || (only!=null && only!==from)) continue;
+      for (let d=0;d<6;d++) {
+        const back = (d+3)%6;
+        let head = from;
+        while (board[points[head].near[back]]===turn) head = points[head].near[back];
+        if (only==null && head!==from) continue; // 搜索时每队每个方向只算一次。
+        const chain = [];
+        let end = head;
+        while (board[end]===turn) {
+          chain.push(end);
+          end = points[end].near[d];
+        }
+        if (end<0) continue;
+        const power = chain.length, to = end;
+        while (board[end]===rival(turn)) {
+          chain.push(end);
+          end = points[end].near[d];
+        }
+        const push = chain.length-power;
+        if (push>=power || board[end]) continue;
+        moves.push({ side:turn, from,to,dir:d,chain,power,push,end,out:end<0 });
+      }
+    }
+    return moves;
+  }
+
+  function rollCrabs(s,a) {
+    const { chain,power,side,end,push,out } = a;
+    const other = rival(side);
+    // 整队平移，只有队尾、两队交界和最前端的格子会改变。
+    s.board[chain[0]] = null;
+    if (push) s.board[chain[power]] = side;
+    if (out) s.score[side]++;
+    else s.board[end] = push ? other : side;
+    s.last = a;
+    s.turn = other;
+    s.tide--;
+    if (s.score[side]>=s.goal) s.winner = side;
+    else if (!s.tide) s.winner = settled(s.score);
+    else if (!crabActions(s).length) s.winner = side;
+    recordWild(s,out);
+  }
+
+  const forests = new Map();
+  function forestMap(n) {
+    if (forests.has(n)) return forests.get(n);
+    const cells = Array.from({length:n*n},(_,from)=>{
+      const near = [], far = [];
+      for (let y=-2;y<=2;y++) for (let x=-2;x<=2;x++) {
+        const r = Math.floor(from/n)+y, c = from%n+x;
+        if (r<0 || r>=n || c<0 || c>=n || (!x && !y)) continue;
+        const steps = Math.max(Math.abs(x),Math.abs(y));
+        (steps===1 ? near : far).push(r*n+c);
+      }
+      return { near,far };
+    });
+    forests.set(n,cells);
+    return cells;
+  }
+
+  function canGrow({board,size},side) {
+    const cells = forestMap(size);
+    for (let i=0;i<board.length;i++) if (board[i]===side) {
+      const { near,far } = cells[i];
+      for (const at of near) if (!board[at]) return true;
+      for (const at of far) if (!board[at]) return true;
+    }
+    return false;
+  }
+
+  function mushroomActions({board,size,turn,winner}, only) {
+    if (winner) return [];
+    const cells = forestMap(size), other = rival(turn);
+    const moves = [], seeds = new Set();
+    for (let from=0;from<board.length;from++) {
+      if (board[from]!==turn || (only!=null && from!==only)) continue;
+      for (const jump of [false,true]) {
+        for (const to of jump ? cells[from].far : cells[from].near) {
+          if (board[to] || (!jump && seeds.has(to))) continue;
+          if (!jump) seeds.add(to);
+          const changed = cells[to].near.filter(i=>board[i]===other);
+          moves.push({ side:turn, from,to,jump,changed });
+        }
+      }
+    }
+    return moves;
+  }
+
+  function growMushrooms(s,a) {
+    const { from,to,side,jump,changed } = a;
+    const other = rival(side);
+    if (jump) s.board[from] = null;
+    s.board[to] = side;
+    for (const i of changed) s.board[i] = side;
+    s.score[side] += changed.length + (jump ? 0 : 1);
+    s.score[other] -= changed.length;
+    s.last = a;
+    s.quiet = jump ? s.quiet+1 : 0;
+    s.turn = other;
+    s.passed = null;
+    if (!s.score[other]) s.winner = side;
+    else if (s.quiet>=40) s.winner = settled(s.score);
+    else if (!canGrow(s,other)) {
+      if (!canGrow(s,side)) s.winner = settled(s.score);
+      else { s.turn = side; s.passed = other; }
+    }
+    recordWild(s,!jump);
+  }
+
+  function crabRank(s,a) {
+    const { points } = beachMap(s.size);
+    const { chain,power,push,end,out } = a;
+    let value = out ? 600 : 0;
+    value += push*59;
+    for (let i=0;i<chain.length;i++) {
+      const to = chain[i+1] ?? end;
+      if (to<0) continue;
+      value += (points[chain[i]].ring-points[to].ring)*(i<power ? 15 : -21);
+    }
+    for (const i of points[a.to].near) if (s.board[i]===a.side && i!==chain[0]) value+=4;
+    return value;
+  }
+
+  function mushroomRank(s,a) {
+    const { near } = forestMap(s.size)[a.to];
+    // 后期更珍惜空地，避免双方反复跳到同一片区域互相变色。
+    if (a.changed.length===s.score[rival(a.side)]) return 500;
+    const growth = 24 + Math.min(35, s.quiet*5 + (s.score.red+s.score.blue)*24/s.board.length);
+    return a.changed.length*40 + (a.jump ? 0 : growth) + (8-near.length)*2;
+  }
+
+  // 先挑出有希望的动作，再看对方如何反击。让过时，下一步仍从原来一方的角度算。
+  function pickWild(s,level,only,rules) {
+    const [depth,width,noise] = {
+      easy:[1,10,120], normal:[1,6,30], hard:[2,8,10], master:[3,7,4], expert:[4,7,1],
+    }[level];
+    function search(state,left,root) {
+      const moves = rules.actions(state,root ? only : null);
+      if (!moves.length) return null;
+      for (const a of moves) a.value = rules.rank(state,a);
+      moves.sort((a,b)=>b.value-a.value);
+      let best = null;
+      for (let i=0;i<Math.min(moves.length,width);i++) {
+        const a = moves[i];
+        const next = { ...state, board:state.board.slice(), score:{...state.score}, positions:state.positions.slice() };
+        rules.apply(next,a);
+        let value = a.value;
+        if (next.winner) value = next.winner==='draw' ? 0 : next.winner===a.side ? 10000+left : -10000-left;
+        else if (left>1) {
+          const response = search(next,left-1,false);
+          value += (next.turn===a.side ? .9 : -.9)*response.value;
+        }
+        if (root && !next.winner) {
+          if (state.positions.includes(next.positions.at(-1))) value -= 135;
+          value += Math.random()*noise;
+        }
+        if (!best || value>best.value) best = { to:a.to,from:a.from,value };
+        if (value>=10000) break;
+      }
+      return best;
+    }
+    const best = search(s,depth,true);
+    return best ? [best.from,best.to] : null;
+  }
+
+  function wildGame(id,actions,apply,rank) {
+    return {
+      start:(size=5)=>wildStart(size,id),
+      moves:actions,
+      play(state,from,to) {
+        if (!Number.isInteger(from) || !Number.isInteger(to)) return false;
+        const action = actions(state,from).find(a=>a.to===to);
+        if (!action) return false;
+        apply(state,action);
+        return true;
+      },
+      pick:(s,level,only)=>pickWild(s,level,only,{actions,apply,rank}),
+    };
+  }
+  const crab = { ...wildGame('crab',crabActions,rollCrabs,crabRank), map:beachMap };
+  const mushroom = wildGame('mushroom',mushroomActions,growMushrooms,mushroomRank);
+
   function startFlight() {
     const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
     return { planes, turn: human.flight, dice: 0, winner: null };
@@ -940,7 +1186,7 @@ const Games = (() => {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma, ice };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma, ice, crab, mushroom };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

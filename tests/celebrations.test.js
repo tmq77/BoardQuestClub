@@ -109,6 +109,23 @@ test('放冰有两次结晶声，滑行和借力跳在落脚时各有一声刹�
   }
 });
 
+test('只有推出海的螃蟹有落水声，八只蘑菇按转身顺序变色发声', () => {
+  for (const out of [false,true]) {
+    const { audio,sounds,notes } = recorder();
+    sounds.play('crab','scurry',{side:'red',push:2,out,duration:640});
+    assert.equal(notes.some(n=>n.pitch===188 && n.time===audio.currentTime+640*.0008),out);
+  }
+  for (const jump of [false,true]) {
+    const { audio,sounds,notes } = recorder();
+    const touch = jump ? 435 : 278;
+    sounds.play('mushroom','bloom',{side:'red',jump,touch,count:8,step:62});
+    for (let i=0;i<8;i++) {
+      const t = audio.currentTime+(touch+80+62*i+163)/1000;
+      assert.ok(notes.some(n=>n.pitch===587+73*i && Math.abs(n.time-t)<.00001));
+    }
+  }
+});
+
 test('木棋碰撞、跳河、草地吃子、水花与撞机分别发声', () => {
   const events = [['xiangqi','capture'], ['jungle','jump'], ['jungle','capture'], ['jungle','splash'],
     ['flight','roll'], ['flight','hit'], ['flight','land']];

@@ -131,7 +131,55 @@ function createSounds(audio, winBeats) {
     crystal(touch+.03,jump ? pitch*1.32 : pitch);
   }
 
+  function snip(at,pitch) {
+    for (const delay of [0,.049]) {
+      air(at+delay,4300,1600,.045,.18);
+      tone(at+delay,1240*pitch,.052,.067,665*pitch,'triangle');
+      tone(at+delay,665*pitch,.072,.053,332*pitch);
+    }
+  }
+
+  function spore(at,pitch) {
+    tone(at,174*pitch,.21,.092,610*pitch);
+    tone(at+.024,511*pitch,.109,.042,845*pitch,'triangle');
+    tone(at+.06,855*pitch,.18,.028,809*pitch);
+  }
+
+  function surf(at) {
+    air(at,3820,440,.54,.26,.049);
+    tone(at,188,.24,.089,84);
+    for (let i=0;i<4;i++) tone(at+i*.047,390+i*90,.12,.055,840+i*170);
+  }
+
+  function scurry(at,{side,push,out,duration}) {
+    const pitch = side==='blue' ? .87 : 1;
+    snip(at,pitch);
+    air(at+.09,1830,730,duration*.00056,.128,.081);
+    if (push) {
+      tone(at+.17,201*pitch,.2,.13,88*pitch,'triangle');
+      snip(at+.227,.76*pitch);
+    }
+    if (out) surf(at+duration*.0008);
+    else air(at+duration*.00074,1170,460,.095,.21);
+  }
+
+  function bloom(at,{side,jump,touch,step,count}) {
+    const pitch = side==='blue' ? .87 : 1;
+    const land = at+touch/1000;
+    if (jump) tone(at,250*pitch,.38,.068,1060*pitch);
+    else air(at,430,2640,.22,.14,.04);
+    spore(land,pitch);
+    for (let i=0;i<count;i++) {
+      const turn = land+(.08+i*step/1000)+.163;
+      const hz = (587+i*73)*pitch;
+      tone(turn,hz,.165,.065,hz*1.13);
+      tone(turn,hz*2.02,.117,.019);
+    }
+  }
+
   const voices = {
+    crab: snip,
+    mushroom: spore,
     ice: crystal,
     halma: (at, pitch) => croak(at, pitch),
     reversi: (at, pitch) => bubble(at, 792 * pitch),
@@ -143,7 +191,20 @@ function createSounds(audio, winBeats) {
 
   function win(game, now) {
     const beats = winBeats[game].map(offset => now + offset);
-    if (game === 'ice') {
+    if (game === 'crab') {
+      surf(beats[0]);
+      snip(beats[1],.85);
+      tone(beats[2],437,.32,.065,1175);
+      bell(beats[3],1308);
+      snip(beats[3]+.24,1.19);
+    } else if (game === 'mushroom') {
+      spore(beats[0],.86);
+      spore(beats[1],1.12);
+      air(beats[2],420,2200,.32,.21,.06);
+      spore(beats[2],.62);
+      spore(beats[3],1.41);
+      tone(beats[3],1536,.76,.042);
+    } else if (game === 'ice') {
       air(beats[0], 700, 4220, .68, .21, .21);
       tone(beats[0], 293, .47, .042, 965);
       air(beats[1], 3500, 680, .17, .183);
@@ -197,6 +258,10 @@ function createSounds(audio, winBeats) {
       case 'start': voice(now, .8); voice(now + .11, 1.06); voice(now + .23, 1.42); break;
       case 'flip': flip(now, reply); break;
       case 'pounce': pounce(now, reply); break;
+      case 'scurry': scurry(now,reply); break;
+      case 'bloom': bloom(now,reply); break;
+      case 'spore': spore(now,1.26*pitch); break;
+      case 'surf': surf(now); break;
       case 'freeze':
         air(now, 540, 4730, .29, .15, .065);
         tone(now, 450, .19, .035, 1580);
@@ -205,7 +270,8 @@ function createSounds(audio, winBeats) {
         break;
       case 'skate': skate(now, reply); break;
       case 'move':
-        if (game === 'ice') crystal(now,pitch);
+        if (game === 'crab' || game === 'mushroom') voice(now,pitch);
+        else if (game === 'ice') crystal(now,pitch);
         else if (game === 'halma') croak(now, pitch);
         else if (game === 'reversi') bubble(now, 692 * pitch);
         else if (game === 'gomoku') {

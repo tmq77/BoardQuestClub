@@ -590,12 +590,11 @@ const Art = (() => {
   }
 
   function iceCard() {
-    return `<span class="scene">
-      ${[0,1].map(i=>svg(`<g transform="translate(${i?37:108} 22) scale(1.18) rotate(${i?9:-9} 50 60)">
-        ${penguin(i?'blue':'orange',!!i)}</g><use href="#ice-cube" transform="translate(${i?144:16} 59) scale(1.02)"/>
-        <use href="#frost-star" transform="translate(${i?197:65} 26) scale(.78)" color="#fff"/>
-        ${sparkle(i?19:139,58,1.2)}${sparkle(i?129:105,21,.74)}`,'0 0 260 151','polar-pair')).join('')}
-    </span>`;
+    return svg(`<g transform="translate(10 5) rotate(-7 75 105) scale(1.66)">${penguin('orange')}</g>
+      <g transform="translate(122 59) rotate(8 58 71) scale(1.26)">${penguin('blue',true)}</g>
+      <use href="#ice-cube" transform="translate(81 129) scale(.84)"/>
+      <use href="#frost-star" transform="translate(191 33)" color="#fff"/>
+      ${sparkle(34,62,1.2)}`, '0 0 248 208','tile-art');
   }
 
   function iceParty(mood, winner) {
@@ -631,7 +630,190 @@ const Art = (() => {
       </g>`, '0 0 336 242','finale');
   }
 
+  function wildKit() {
+    const paint = [
+      ['red','#ffefa2','#ff8758','#f3383e','#b42046'],
+      ['blue','#aafffb','#44caff','#3670ef','#4724a5'],
+      ['cream','#fff','#fff4d6','#ffc783','#e58047'],
+      ['sand','#fffcda','#ffe195','#ffc269','#e8993d'],
+      ['pearl','#fff','#ffffce','#ffc3df','#9a79ff'],
+    ].map(([id,a,b,c,d])=>`<radialGradient id="sugar-${id}" cx=".34" cy=".17" r=".85">
+      <stop stop-color="${a}"/><stop offset=".37" stop-color="${b}"/><stop offset=".81" stop-color="${c}"/><stop offset="1" stop-color="${d}"/>
+      </radialGradient>`).join('');
+    return `<svg width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+      ${paint}
+      <linearGradient id="new-leaf" x1="0" x2=".36" y2="1"><stop stop-color="#f1ff8b"/><stop offset=".49" stop-color="#8de138"/><stop offset="1" stop-color="#1b9d57"/></linearGradient>
+      <g id="jelly-eye"><ellipse rx="5.6" ry="7.1" fill="#311d39"/>
+        <path d="M-3 4Q0 6 3 3.5" fill="none" stroke="#8e5980" stroke-width="1.5"/>
+        <circle r="2.15" cx="-1.8" cy="-3.1" fill="white"/><circle r="1" cx="2.4" cy=".5" fill="white"/></g>
+      <g id="baby-leaf">
+        <path d="M49 82Q50 46 69 31" fill="none" stroke="#156643" stroke-width="10"/>
+        <path d="M49 82Q50 46 69 31" fill="none" stroke="#beef5e" stroke-width="4"/>
+        <path d="M52 55Q47 10 93 14Q96 58 52 55ZM48 67Q8 74 7 33Q44 26 48 67" fill="url(#new-leaf)" stroke="#1a7242" stroke-width="5"/>
+        <path d="M52 57L76 31M48 67L24 48" fill="none" stroke="#209b4e" stroke-width="4"/>
+      </g>
+      <g id="shell-star">
+        <path d="M0-24Q4-25 7-10Q8-7 23-7Q27-4 12 5Q9 8 16 21Q13 25 0 14Q-3 13-15 21Q-19 20-12 5Q-13 2-23-6Q-23-9-6-10Q-3-24 0-24" fill="url(#sugar-red)" stroke="#b32f35" stroke-width="2"/>
+        ${[0,72,144,216,288].map(angle=>`<path transform="rotate(${angle})" d="M0-7V-9M0-14V-14.5" stroke="#ffe2a5" stroke-width="2.6"/>`).join('')}
+      </g>
+      <g id="scallop">
+        <path d="M1 22Q-32 8-23-5Q-25-16-14-14Q-10-25 0-19Q10-25 15-14Q26-16 23-5Q32 8 1 22" fill="#ffabc1" stroke="#ab5371" stroke-width="2"/>
+        <path d="M0 18L-18-3M0 18L-11-12M0 18V-15M0 18L11-12M0 18L18-3" stroke="#fff5d8" stroke-width="3"/>
+      </g>
+      <g id="island-hex">
+        <path d="M-6-50Q0-53 6-50L40-31Q46-28 46-21V23Q46 30 40 34L6 53Q0 56-6 53L-40 34Q-46 30-46 23V-21Q-46-28-40-31Z"
+          stroke="#ad5d30" stroke-width="2" fill="#de8749"/>
+        <path d="M-6-52Q0-55 6-52L40-33Q46-30 46-23V16Q46 23 40 27L6 46Q0 49-6 46L-40 27Q-46 23-46 16V-23Q-46-30-40-33Z"
+          stroke="#fff3c2" stroke-width="2.5" fill="var(--beach,#ffdc8c)"/>
+        <path d="M-38-24L-6-43" stroke="#fff8ce" stroke-width="4" opacity=".75"/>
+        <path d="M20 20h2M28 15h1M-28 9h2" stroke="#c575364a" stroke-width="4"/>
+        <path d="M27 21h1M-23 5h2" stroke="#fff1b6" stroke-width="4.4"/>
+      </g>
+    </defs></svg>`;
+  }
+
+  function clawKid(side,joy=false) {
+    const paint = `url(#sugar-${side})`, edge = side==='red'?'#a3253d':'#293892';
+    const arm = `<path d="M32 61Q11 62 12 44" stroke="${edge}" stroke-width="9" fill="none"/>
+      <path d="M32 60Q11 62 12 43" stroke="${paint}" stroke-width="5.5" fill="none"/>
+      <g class="pincer">
+        <path d="M9 19C-6 24-3 52 12 52C29 54 30 36 23 28Q20 25 19 29L13 36Q9 32 12 22Q12 18 9 19"
+          fill="${paint}" stroke="${edge}" stroke-width="2.5"/>
+        <path d="M6 27Q1 35 6 40" stroke="#fffbdc" stroke-width="3" fill="none"/>
+      </g>`;
+    const legs = `<g fill="${paint}" stroke="${edge}" stroke-width="2.3">
+      <path d="M27 60Q10 55 5 71Q5 76 10 73L23 68M27 68Q12 69 12 82Q14 86 18 81L31 76M36 72Q21 77 24 90Q28 94 31 87L42 79"/>
+      </g>`;
+    const pod = `<circle cy="37" r="14.2" fill="${paint}" stroke="${edge}" stroke-width="2.6"/>
+      <circle cy="36.5" r="10.9" fill="#fffff3"/>
+      <g class="jelly-lids">${joy?'<path d="M-5 38Q0 30 5 38" fill="none" stroke="#391726" stroke-width="3.8"/>':'<use href="#jelly-eye" y="37"/>'}</g>`;
+    return `<g class="sand-kid ${side}">
+      ${[false,true].map(flip=>`<g transform="${flip?'translate(100 0) scale(-1 1)':'translate(0 0)'}">
+        <g class="crab-feet">${legs}</g><g class="claw-arm">${arm}</g></g>`).join('')}
+      <path d="M14 60C14 25 86 25 86 60Q86 84 50 84T14 60Z" fill="${paint}" stroke="${edge}" stroke-width="2.8"/>
+      <path d="M23 69Q49 77 77 69Q71 82 50 81Q28 81 23 69" fill="#fff1bf" opacity=".86"/>
+      <g class="crab-gaze"><g transform="translate(34 0)">${pod}</g><g transform="translate(66 0)">${pod}</g></g>
+      <ellipse cx="28" cy="57" rx="7" ry="4.2" fill="#ffafaa"/><ellipse cx="72" cy="57" rx="7" ry="4.2" fill="#ffafaa"/>
+      <path d="M40 56Q50 60 60 56Q58 68 50 68T40 56" fill="#79203a" stroke="#541e34" stroke-width="2.4"/>
+      <path d="M44 64Q50 59 56 64Q50 70 44 64" fill="#ff91a5"/>
+      ${side==='red'?star(50,27,.44,'#ffea69'):'<path d="M50 16L58 26L50 34L42 26Z" fill="#baffff" stroke="#275389" stroke-width="2"/>'}
+      <path d="M20 50L22 48M75 64H77" stroke="#fff7cc" stroke-width="3.5"/></g>`;
+  }
+
+  function capKid(side,joy=false) {
+    const paint = `url(#sugar-${side})`, edge = side==='red'?'#982535':'#3e318e';
+    const spots = side==='red' ? `<g fill="#fff6d2">
+      <ellipse cx="25" cy="38" rx="6.4" ry="10" transform="rotate(32 25 38)"/>
+      <ellipse cx="50" cy="27" rx="10.3" ry="7.5"/><ellipse cx="74" cy="40" rx="7" ry="9.4" transform="rotate(-28 74 40)"/></g>` :
+      `<g fill="#c6fdff"><path d="M48 15L53 23L63 26L54 31L51 41L45 33L35 29L44 24Z"/>
+      <circle cx="24" cy="42" r="6.7"/><circle cx="74" cy="38" r="7.6"/><circle cx="61" cy="45" r="3.5"/></g>`;
+    return `<g class="cap-kid ${side}">
+      <g fill="${paint}" stroke="#853e38" stroke-width="2.4">
+        <ellipse cx="34" cy="89" rx="11" ry="6.3"/><ellipse cx="66" cy="89" rx="11" ry="6.3"/>
+      </g>
+      <path d="M20 54Q8 58 21 68Q42 80 79 68Q93 55 76 54Z" fill="#c34f39"/>
+      <path d="M31 46Q32 57 23 70C7 100 93 100 77 70Q68 56 69 46Z" fill="url(#sugar-cream)" stroke="#813f30" stroke-width="2.7"/>
+      <g class="cap-top">
+        <path d="M5 52Q13 9 50 9Q86 9 95 52Q99 69 76 62Q50 54 24 62Q1 69 5 52Z" fill="${paint}" stroke="${edge}" stroke-width="2.8"/>
+        <path d="M10 53Q37 46 61 50T92 48Q97 62 78 57Q51 50 22 58Q9 62 10 53" fill="${edge}" opacity=".25"/>
+        ${spots}
+        <path d="M19 31Q28 19 42 17M49 16L52 16" stroke="#ffffed" stroke-width="4" fill="none" opacity=".86"/>
+        <g class="sprig"><use href="#baby-leaf" transform="translate(48 -6) scale(.31)"/></g>
+      </g>
+      <g class="jelly-lids">${joy ? '<path d="M32 72Q37 64 42 72M58 72Q63 64 68 72" stroke="#381732" stroke-width="3.6" fill="none"/>' :
+        '<use href="#jelly-eye" transform="translate(37 71) scale(.78)"/><use href="#jelly-eye" transform="translate(63 71) scale(.78)"/>'}</g>
+      <path d="M45 76Q50 84 55 76" fill="#f16361" stroke="#75342f" stroke-width="2.5"/>
+      <g fill="#ff897b"><ellipse cx="30" cy="78" rx="5" ry="3"/><ellipse cx="70" cy="78" rx="5" ry="3"/></g>
+      <path d="M15 54h1" stroke="#fffded" stroke-width="3.7"/>
+    </g>`;
+  }
+
+  const wildKid = (game,side,joy) => game==='crab' ? clawKid(side,joy) : capKid(side,joy);
+
+  function wildCard(game) {
+    const beach = game==='crab';
+    return svg(`<ellipse cx="119" cy="190" rx="123" ry="38" fill="${beach?'#ffd988':'#87d349'}"/>
+      <ellipse cx="127" cy="185" rx="94" ry="14" fill="#7042163d"/>
+      <g transform="translate(12 10) rotate(-9 80 95) scale(1.82)">${wildKid(game,'red')}</g>
+      <g transform="translate(121 99) rotate(9 49 50) scale(1.11)">${wildKid(game,'blue',true)}</g>
+      ${beach ? '<use href="#shell-star" transform="translate(42 181) rotate(21) scale(.79)"/>' : flower(28,183,.84,'#fff')}
+      ${sparkle(188,52,1.42)}${sparkle(29,99,.75)}`, '-3 0 246 208','tile-art');
+  }
+
+  function wildWorld(game) {
+    const beach = game==='crab';
+    const palm = `<path d="M-8 165Q46 102 126 122L165 132Q240 188 400 224H-8" fill="#ffdf90" stroke="#fff8da" stroke-width="10"/>
+      <path d="M-45 199Q21 125 60 182Q100 146 143 210H-45" fill="#79c950"/>
+      <path d="M71 179Q97 157 75 48" stroke="#955429" stroke-width="24" fill="none"/>
+      <path d="M69 173Q91 149 73 51" stroke="#eb9c42" stroke-dasharray="17 6" stroke-width="20" fill="none"/>
+      ${[-145,-78,-17,55,138].map((a,i)=>`<path transform="translate(77 55) rotate(${a})"
+        d="M0 0Q67-65 122 13Q94 1 83 9L65-6L70 10Q42 1 34 11L19-4L21 11Z"
+        fill="${i%2?'#56c659':'#2da965'}" stroke="#108465" stroke-width="3"/>`).join('')}
+      <circle cx="66" cy="67" r="13" fill="#944f2d"/><circle cx="88" cy="72" r="15" fill="#c5753c"/>
+      <use href="#scallop" transform="translate(176 175) rotate(20) scale(.65)"/>
+      <use href="#shell-star" transform="translate(211 193) rotate(27) scale(.7)"/>`;
+    const grove = `<path d="M0 170Q133 99 266 181T563 208V283H0" fill="#15756b"/>
+      <circle cx="49" cy="178" r="87" fill="#37a46b"/><circle cx="138" cy="184" r="71" fill="#309868"/>
+      <path d="M-20 165Q37 123 140 175Q220 143 370 207T595 200V296H-20Z" fill="#81c95c"/>
+      <path d="M-30 172Q170 143 300 233H-30Z" fill="#469858"/>
+      ${[[129,118,.8,-15],[41,72,1.25,9],[208,161,.45,12]].map(([x,y,k,a],i)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">
+        <path d="M-10 37L-21 84Q-13 97 20 84L10 37" fill="#ffe8bc"/>
+        <path d="M-55 35C-46-28 41-35 55 35Q58 65 0 51T-55 35" fill="${i===1?'url(#sugar-red)':'url(#sugar-sand)'}" transform="translate(0 -2)"/>
+        <ellipse cx="-23" cy="19" rx="12" ry="8" fill="#fff1d4"/><circle cx="17" cy="13" r="8" fill="#fff1d4"/>
+      </g>`).join('')}
+      ${flower(104,188,1.06,'#ffdd55')}${flower(190,204,.85,'#fff1db')}`;
+    const corner = svg(beach?palm:grove, '0 0 405 219','wild-shore');
+    const motes = Array.from({length:22},(_,i)=>`<i style="left:${(i*27+2)%99}%;top:${(i*i*17+7)%88}%;--w:${4+i%4}px;animation-delay:-${i*.57}s"></i>`).join('');
+    return `<div class="wild-world ${game}-world">${motes}${corner}${corner}</div>`;
+  }
+
+  function wildEnd(game,mood,winner) {
+    const beach = game==='crab';
+    if (mood!=='win') {
+      const mitt = beach?'#ff664c':'#ffe7af';
+      return svg(`<g class="celebrant">
+        <g transform="translate(2 -22) scale(2.36)">${wildKid(game,'red',mood==='draw')}</g>
+        ${mood==='hug'?heart():star(120,195,2.45)}
+        <g class="left-arm">${paw(66,185,mitt,-30)}</g>
+        <g class="right-arm">${paw(174,185,mitt,30)}</g></g>
+        ${sparkle(20,140,1.4)}${sparkle(202,20,1.3)}`, '-18 -29 276 280','finale');
+    }
+    const beats = winBeats[game];
+    if (beach) {
+      return svg(`<g data-crab="${winner}" style="--wave:${beats[0]}s;--shell:${beats[1]}s;--prize:${beats[2]}s;--glint:${beats[3]}s">
+        ${cloud(-19,22,1.57)}${cloud(208,10,1.4)}
+        <g class="surf-roll"><path d="M-66 139Q-36 119 10 132T112 130T225 126T393 129V278H-66Z" fill="#2ccdd8" stroke="#fff" stroke-width="9"/></g>
+        <ellipse cx="168" cy="262" rx="242" ry="97" fill="#ffe397"/>
+        <ellipse cx="168" cy="192" rx="103" ry="15" fill="#d58742" opacity=".43"/>
+        <g class="surf-winner"><g transform="translate(66 -3) scale(2.04)">${clawKid(winner,true)}</g></g>
+        <g class="prize-clam"><use href="#scallop" transform="translate(168 188) scale(1.65)"/>
+          <g class="pearl"><circle cx="168" cy="182" r="24" fill="url(#sugar-pearl)" stroke="#fff" stroke-width="3"/>
+            ${star(168,183,.81)}${sparkle(186,168,1.09)}</g>
+          <path d="M124 203Q166 196 212 203Q206 226 168 227Q129 224 124 203Z" fill="#fa8d85" stroke="#a9475e" stroke-width="3"/>
+          <path d="M143 205L150 218M168 205V221M194 205L186 218" stroke="#fffaba" stroke-width="5"/>
+        </g>
+        ${[54,282].map((x,i)=>`<g transform="translate(${x} 198)"><g class="star-hop" style="--k:${i?1:-1}"><use href="#shell-star"/></g></g>`).join('')}
+        ${sparkle(48,83,1.44)}${sparkle(276,54,1.19)}</g>`, '0 0 336 242','finale');
+    }
+    return svg(`<g data-mushroom="${winner}" style="--king:${beats[2]}s;--crown:${beats[3]}s">
+      <ellipse cx="168" cy="249" rx="259" ry="95" fill="#9ddb57"/>
+      <ellipse cx="168" cy="218" rx="123" ry="12" fill="#2a704e" opacity=".46"/>
+      ${[47,290].map((x,i)=>`<g transform="translate(${x-48} 126) scale(.95)">
+        <g class="tiny-dancer" style="--delay:${beats[i]}s">${capKid(winner,true)}</g></g>`).join('')}
+      <g class="king-rise"><g transform="translate(77 44) scale(1.82)">${capKid(winner,true)}</g></g>
+      <g class="moss-crown">
+        <path d="M133 22L154 36L167 10L183 35L205 18L197 56Q168 64 141 56Z" fill="url(#sugar-sand)" stroke="#9c4e23" stroke-width="3"/>
+        <path d="M143 47Q171 57 197 46" stroke="#fff480" stroke-width="4" fill="none"/>
+        ${star(168,41,.64,'#fff9ae')}${[133,167,205].map((x,i)=>`<circle cx="${x}" cy="${[21,10,18][i]}" r="5.8" fill="#ffe459" stroke="#b66425" stroke-width="2"/>`).join('')}
+      </g>
+      ${Array.from({length:12},(_,i)=>`<g transform="translate(${i%2?254+i*5:82-i*6} ${25+i*8})">
+        <g class="spore-lamp" style="--delay:${.06*i}s">${sparkle(0,0,.6+i%3*.36,'#fffad2')}</g></g>`).join('')}
+      ${flower(86,219,.75,'#ffea83')}${flower(252,216,.92,'#fff1ca')}
+    </g>`,'0 0 336 244','finale');
+  }
+
   function avatar(game) {
+    if (game==='crab' || game==='mushroom') return svg(wildKid(game,'red'),'0 0 100 100','avatar');
     if (game === 'ice') return svg(penguin('orange'),'0 -2 100 112','avatar');
     if (game === 'halma') return svg(frog('g'),'0 0 100 100','avatar');
     if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'avatar');
@@ -640,6 +822,8 @@ const Art = (() => {
   }
 
   function picture(game) {
+    if (game==='crab' || game==='mushroom') return wildCard(game);
+    if (game==='ice') return iceCard();
     if (game === 'halma') return svg(frogCard(),'0 0 260 207','tile-art');
     if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'tile-art');
     if (game === 'jungle') {
@@ -671,6 +855,8 @@ const Art = (() => {
     reversi: [.13, .65, .98, 1.33],
     halma: [.29, .51, .8, 1.16],
     ice: [.1, .72, .92, 1.22],
+    crab: [.1, .54, .89, 1.18],
+    mushroom: [.13, .32, .54, 1.16],
   };
 
   function fiveStars(winner) {
@@ -829,6 +1015,7 @@ const Art = (() => {
   }
 
   function finale(game, mood, winner, rank = 6) {
+    if (game==='crab' || game==='mushroom') return wildEnd(game,mood,winner);
     if (game === 'ice') return iceParty(mood,winner ?? 'orange');
     if (game === 'halma') return frogFestival(mood,winner ?? 'g');
     if (game === 'reversi') return skyParty(mood, winner ?? 'sun');
@@ -947,7 +1134,7 @@ const Art = (() => {
     planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks, winBeats,
     skyKit, skyFace, skyWorld, flipPath, flipTiming,
     frogKit, frog, lilyPond, pondCorner,
-    iceKit, penguin, iceWorld, iceCard,
+    iceKit, penguin, iceWorld, wildKit, wildKid, wildWorld,
   };
 })();
 

@@ -38,10 +38,10 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .meadow { width:100%; height:min(53%,42vw); bottom:0 }
 .leaves { width:clamp(120px,18%,340px); top:0; z-index:1 }
 .leaves:last-child { right:0; transform:scaleX(-1) }
-/* 选棋大厅。六张小卡片下方是横跨整行的冰场。 */
+/* 九款棋共用一页，竖屏时把名字放在伙伴下方。 */
 .camp {
   min-height:100vh; min-height:100svh; display:flex; flex-direction:column;
-  justify-content:center; align-items:center; gap:4vh;
+  justify-content:center; align-items:center; gap:3vh;
   padding:var(--safe-top) 0 max(5vh,var(--safe-bottom));
 }
 .sound-control { position:absolute; right:max(4vw,env(safe-area-inset-right)); top:max(3.4vh,var(--safe-top)); z-index:3 }
@@ -64,7 +64,7 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .flight { --accent:#619eff; --dark:#3979d7; --top:#75c0ff; --bottom:#d3f3ff }
 .jungle { --accent:#90cb28; --dark:#57a02c }
 .tile {
-  height:min(21vh,13.8vw,220px); --radius:min(3vw,5vh,38px); --rim:clamp(4px,.7vw,10px);
+  height:min(19.5vh,13.8vw,220px); --radius:min(3vw,5vh,38px); --rim:clamp(4px,.7vw,10px);
   display:flex; padding:var(--rim); background:var(--paper); border-radius:var(--radius);
   box-shadow:0 0 0 2px #79432047,0 5px 0 #ecca88,0 7px 0 #9f703f70,0 12px 16px #38552726;
   transition:transform .25s cubic-bezier(.2,1.6,.4,1);
@@ -85,7 +85,12 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .caption rt { color:#936546; letter-spacing:0; font-size:.43em; font-weight:800 }
 .reversi { --accent:#9673ff; --dark:#6752c7; --top:#8a9eff; --bottom:#ffc9dd }
 .tile.reversi .scene-back { opacity:.7 }
-.tile.reversi .caption { font-size:min(2.04vw,4.1vh,32px) }
+.tile:is(.reversi,.ice,.mushroom) .caption { font-size:min(2.04vw,4.1vh,32px) }
+.tile.ice .scene { background:linear-gradient(160deg,#6773d5,#76eaff 72%,#f1feff 73%) }
+.tile.ice .scene-back { opacity:.6 }
+.tile.crab .scene { background:linear-gradient(#6adeff 38%,#5cf5ea 65%,#fff6ba 67%,#ffcd78) }
+.tile.mushroom .scene { background:linear-gradient(155deg,#368876,#afdf70 64%,#62bf66) }
+.tile.mushroom .scene-back { opacity:.49 }
 .halma { --accent:#11bda8; --dark:#0a9489; --top:#65e4ea; --bottom:#cff49b }
 .tile.halma .scene { background:linear-gradient(#75e1f3,#bcf7d7 65%,#49d0c4 66%,#70e4d1) }
 .tile.halma .scene-back { opacity:.74 }
@@ -104,16 +109,16 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 }
 
 @media (orientation:portrait) {
-  .camp { gap:2.3svh; padding-bottom:max(4vh,var(--safe-bottom)) }
-  .camp h1 { width:min(72vw,40vh,490px,calc(96vw - 96px)) }
-  .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(90%,80vh,810px); gap:2.3vh 4vw }
-  .tile { flex-direction:column; height:min(23.2vh,50vw,298px); --radius:min(6vw,3.8vh,34px); --rim:clamp(4px,1.3vw,9px) }
+  .camp { gap:2.7svh; padding-bottom:max(3svh,var(--safe-bottom)) }
+  .camp h1 { width:min(70vw,38vh,484px,calc(96vw - 96px)) }
+  .tiles { width:min(94%,88vh,916px); gap:2.6svh 2.5vw }
+  .tile { flex-direction:column; height:min(22svh,48vw,292px); --radius:min(5vw,3.7vh,34px); --rim:clamp(4px,1.1vw,9px) }
   .tile .scene { flex:1; min-height:0; width:100%; border-radius:calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 18% 18% / calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 10% 10% }
-  .tile .caption { flex:none; padding:3.5% 4% 5%; font-size:min(5.8vw,3.9vh,38px) }
-  .tile.reversi .caption { font-size:min(5vw,3.6vh,36px) }
-  .tile .caption rt { font-size:.48em }
-  .tile .caption .go { width:1.51em }
-  .tile-art { height:100%; width:99% }
+  .tile .caption { flex:none; justify-content:center; padding:6% 0 9%; font-size:min(5.35vw,3.55vh,36px) }
+  .tile:is(.reversi,.ice,.mushroom) .caption { font-size:min(4.6vw,3.35vh,35px) }
+  .tile .caption rt { font-size:.49em }
+  .tile .caption .go { display:none }
+  .tile-art { height:100%; width:103% }
   .meadow { height:min(44%,78vw); width:160%; left:-30% }
   .sky { width:147%; left:-24%; top:12% }
   .leaves { width:30% }
@@ -1439,48 +1444,10 @@ body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
 
 /* 冰块封路棋 · 极地探险 */
 .ice { --accent:#249beb; --dark:#2c60c5 }
-.tile.ice {
-  grid-column:1/-1; height:min(16svh,15vw,170px); overflow:hidden; align-items:center;
-  background:var(--paper); isolation:isolate;
-}
-.tile.ice .scene {
-  position:absolute; inset:var(--rim); width:auto; z-index:-1; border-radius:calc(var(--radius) - var(--rim));
-  background:radial-gradient(circle at 10% 45%,#fff9 1.3px,transparent 2px) 0 0/41px 34px,
-    radial-gradient(ellipse at 50% 0,#586acb 4%,transparent 55%),
-    linear-gradient(175deg,#7285f3 8%,#51d3ed 55%,#acfffb 85%);
-}
-.tile.ice .scene:before,.tile.ice .scene:after {
-  content:""; position:absolute; width:85%; height:55%; bottom:-33%; background:#efffff;
-  border-radius:50%; box-shadow:0 -9px #c1edff;
-}
-.tile.ice .scene:before { left:-44% }
-.tile.ice .scene:after { right:-44% }
-.polar-pair { position:absolute; height:97%; bottom:0; z-index:1; width:31% }
-.polar-pair:first-child { left:6% }
-.polar-pair:last-child { right:6% }
-.tile.ice .caption {
-  justify-content:center; gap:.6em; color:#184884; text-shadow:0 2px #f5fffe;
-  font-size:min(3.6vw,6svh,48px);
-}
-.tile.ice .caption ruby { -webkit-text-stroke:.14em white; paint-order:stroke fill }
-.tile.ice .caption rt { color:#fff; -webkit-text-stroke:0; text-shadow:0 1px 2px #184884; font-size:.46em }
-.tile.ice .go { background:#ff9637; box-shadow:0 3px #da5920,0 0 0 3px #fff,0 5px 0 2px #fff,inset 0 3px #fff5; font-size:.87em }
-@media (orientation:portrait) {
-  .camp { gap:1.7svh; padding-bottom:max(3svh,var(--safe-bottom)) }
-  .tiles { gap:2.05svh 4vw }
-  .tile { height:min(18.9svh,46vw,272px) }
-  .tile .caption { padding:2% 4% 3% }
-  .tile.ice { height:min(12svh,23vw,151px); flex-direction:row }
-  .tile.ice .caption { font-size:min(5.4vw,3.65svh,38px); gap:.45em; padding:0 }
-  .tile.ice .go { font-size:.68em }
-  .polar-pair { width:30%; height:100% }
-  .polar-pair:first-child { left:-2.5% }
-  .polar-pair:last-child { right:-2.5% }
-}
 @media (orientation:landscape) and (max-height:500px) {
   .camp { gap:2.6svh; padding-top:6px }
   .camp h1 { width:min(39vw,57vh) }
-  .tiles { row-gap:4.3svh }
+  .tiles { row-gap:4svh }
 }
 .ice-setup .sheet [aria-pressed=true] { color:#134176; background:#d4f3ff; border-color:#30aefb; box-shadow:0 3px #2884d3 }
 .ice-guide { display:block; width:84%; margin:14px auto; background:linear-gradient(#407bc9,#90e9ff); border-radius:20px }
@@ -1750,6 +1717,368 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
   .match.ice .sky-prompt { font-size:14px; padding-inline:.6em; letter-spacing:0 }
   .match.ice .sky-prompt rt { font-size:8px; letter-spacing:0 }
 }
+/* 海滩与蘑菇林。两套棋统一点选方式，棋子的落点和移动都使用格距。 */
+.crab { --accent:#fe7a43; --dark:#dc4328; --inked:#184e67; --title-ink:#e3522b; --deep:#16799c; --soft:#cefdf6 }
+.mushroom { --accent:#fa5171; --dark:#cb3157; --inked:#205d41; --title-ink:#ffe594; --deep:#146345; --soft:#e3f7c0 }
+.wild-world { display:none; position:absolute; inset:0 }
+body:has(.match.crab) .crab-world,body:has(.match.mushroom) .mushroom-world { display:block }
+body:has(.match:is(.crab,.mushroom)) #landscape > :is(.sky,.meadow,.leaves) { display:none }
+body:has(.match.crab) #landscape {
+  background:radial-gradient(ellipse at 19% -5%,#ffffd0,transparent 33%),
+    linear-gradient(#70d6ff 2%,#b7f5ff 29%,#e3ffff 30%,#65d6ed 31%,#45d9d4 54%,#60e7cc 71%,#b6f9db);
+}
+.crab-world:before,.crab-world:after {
+  content:""; position:absolute; width:16%; height:3.1%; border-radius:100%;
+  left:-1%; top:14%; background:#fff9; box-shadow:3vw -1vw 0 1.2vw #fffc,9vw .5vw 0 #fffa;
+}
+.crab-world:after { left:84%; top:22%; scale:.7 }
+body:has(.match.mushroom) #landscape {
+  background:radial-gradient(ellipse at 54% 114%,#d8ea73 2%,#71bd6b 42%,transparent 62%),
+    repeating-linear-gradient(103deg,#124f461f 2%,transparent 11%,#10484228 16%,transparent 19%),
+    linear-gradient(173deg,#134e52,#388457 36%,#78b85a 78%);
+}
+body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filter:hue-rotate(31deg); opacity:.85 }
+.wild-shore { width:43%; left:-2.2%; bottom:-2.3%; z-index:1 }
+.wild-shore:last-child { left:auto; right:-2.2%; transform:scaleX(-1) }
+.wild-world i { position:absolute; border-radius:50%; width:var(--w); aspect-ratio:1 }
+.crab-world i { background:#fff8; transform:scaleX(3.6); animation:sea-light 4s infinite ease-in-out alternate }
+.mushroom-world i { background:#fff9a7; box-shadow:0 0 12px 4px #e8fc6594; animation:float-light 5s ease-in-out infinite alternate }
+@keyframes sea-light { to { translate:24px -6px; opacity:.22 } }
+@keyframes float-light { to { transform:translate(14px,-25px); opacity:.19 } }
+.wild-guide { width:88%; margin:16px auto; border-radius:17px; background:linear-gradient(#a3ecff,#ffe39f) }
+.wild-guide.mushroom { background:linear-gradient(#8bd686,#f2f8b9) }
+.crab-setup .sheet [aria-pressed=true] { color:#8b3523; background:#ffe5b4; border-color:#ff8852; box-shadow:0 3px #dc592f }
+.mushroom-setup .sheet [aria-pressed=true] { background:#e8f9bd; border-color:#8ccf42; box-shadow:0 3px #49973f; color:#36632c }
+.match:is(.crab,.mushroom) {
+  --size:min(95vw,57svh,718px); color:var(--inked); overflow:clip;
+  gap:clamp(14px,2.5svh,32px);
+}
+.match.crab { --size:min(96vw,59svh,740px) }
+.match:is(.crab,.mushroom) h1 {
+  color:var(--title-ink); font-size:clamp(25px,min(7.6vw,4.5svh),40px); letter-spacing:.04em;
+  -webkit-text-stroke:.15em white; paint-order:stroke fill; text-shadow:none; filter:drop-shadow(0 .07em 0 #26578c4d);
+}
+.match:is(.crab,.mushroom) h1 rt { color:#1b5167; -webkit-text-stroke:0; text-shadow:0 1px 2px white; font-size:max(.46em,11px); letter-spacing:.025em }
+.match.mushroom h1 { -webkit-text-stroke-color:#653625; filter:drop-shadow(0 .07em 0 #401c14b3) }
+.match.mushroom h1 rt { color:#fff; text-shadow:0 1px #1a4b35 }
+.match:is(.crab,.mushroom) :is(.round,.utility .action) {
+  color:var(--inked); background:linear-gradient(white,var(--soft)); border-color:#fffbe5;
+  box-shadow:0 4px color-mix(in srgb,var(--deep) 70%,white),0 7px #10322e42;
+}
+.wild-turn { width:min(96%,544px); gap:clamp(12px,1.9svh,24px) }
+.wild-turn .sky-scores { gap:5%; padding:0 1% }
+.wild-team {
+  display:flex; flex:1; align-items:center; gap:2%; height:clamp(43px,6.7svh,78px); padding:0 5% 0 0;
+  --pale:#ffede1; --rim:#ff8766; --dark:#d44034; color:#8b271b; font-size:clamp(14px,2.33svh,24px);
+  position:relative; border-radius:999px; background:linear-gradient(white,var(--pale)); border:3px solid #fff;
+  box-shadow:0 4px var(--rim),0 7px #1646833d;
+}
+.wild-team.blue { --pale:#d9f8ff; --rim:#65c3ff; --dark:#3864d1; color:#193f89 }
+.wild-team[aria-current] {
+  background:linear-gradient(var(--pale),var(--rim)); border-color:var(--rim);
+  box-shadow:0 0 0 3px #fff,0 6px var(--dark),0 8px #24435030;
+}
+.wild-face { width:41%; height:137%; margin-left:-5%; margin-right:3%; filter:drop-shadow(0 3px 0 #17397224) }
+.wild-team[aria-current] .wild-face { transform:scale(1.11) rotate(-7deg) }
+.wild-team b { margin-left:auto; line-height:1; white-space:nowrap; font-size:1.35em; font-variant-numeric:tabular-nums }
+.wild-team small { font-size:.69em }
+.wild-turn .sky-prompt {
+  background:#fffef2ef; color:var(--inked); font-size:clamp(16px,2.35svh,23px);
+  border-radius:99px; padding:.38em 1.2em .5em; box-shadow:0 4px #17493236;
+}
+.wild-turn .sky-prompt rt { line-height:1.4 }
+.wild-turn .sky-prompt ruby:last-child { color:inherit }
+.match:is(.crab,.mushroom) .hint { background:linear-gradient(#fff790,#ffb83c); border-color:#fff2aa }
+.match:is(.crab,.mushroom) .frame { position:relative; isolation:isolate }
+.match.crab .frame {
+  background:linear-gradient(142deg,#fffad3,#ffe194 38%,#ffc668);
+  box-shadow:inset 0 3px #fffccb,0 6px #ce6c36,0 10px #1c69825c,0 20px 35px #25839936;
+  border:2px solid #ffe9ad; border-radius:calc(var(--size)*.063);
+}
+.match.mushroom .frame {
+  border:calc(var(--size)*.006) solid #663623; padding:calc(var(--size)*.03);
+  border-radius:calc(var(--size)*.071);
+  background:repeating-linear-gradient(103deg,#ffe19e22 1%,transparent 3% 9%,#61381514 10% 10.6%),
+    linear-gradient(138deg,#ffce72,#de823f 38%,#ffbf58 68%,#c97339);
+  box-shadow:inset 0 4px #ffe79d,inset 0 -4px #ab5025,0 7px #69341e,0 10px #153c2980,0 19px 31px #042a284d;
+}
+.board.crab {
+  background:radial-gradient(ellipse,#d3ffd8 32%,#64f4e4 55%,#1ed3d5 73%,#0d98bd 92%);
+  border-radius:calc(var(--size)*.045);
+  box-shadow:inset 0 3px 8px #00678696,0 2px #fff9,0 0 0 2px #b9793c;
+}
+.board.mushroom {
+  border-radius:calc(var(--size)*.04); background:linear-gradient(#306b36,#255a32);
+  box-shadow:0 0 0 calc(var(--size)*.006) #633924,0 5px 0 2px #ffd879;
+}
+.tide-clock {
+  position:absolute; display:flex; align-items:center; justify-content:center; gap:.3em;
+  top:3%; left:2.3%; border-radius:14px; padding:.3em .5em; background:#fffbdf; color:#157584;
+  font-size:clamp(12px,calc(var(--size)*.033),24px); box-shadow:0 3px #02799277;
+}
+.tide-clock rt { font-size:.62em }
+.in-motion .tide-clock { visibility:hidden }
+@media (max-width:760px), (max-height:560px) {
+  .tide-clock { flex-direction:column; gap:0; font-size:clamp(11px,calc(var(--size)*.036),15px); padding:.15em .4em; line-height:1.1 }
+  .tide-clock rt { letter-spacing:0; font-size:.59em }
+}
+.board-shell,.board-starfish { position:absolute; width:10%; filter:drop-shadow(0 3px 0 #007ba660) }
+.board-shell { right:3%; bottom:4% }
+.board-starfish { right:4%; top:4%; animation:star-wink 2.8s ease-in-out infinite alternate }
+.wild-cell {
+  display:grid; place-items:center; position:absolute; width:var(--pitch); aspect-ratio:1; translate:-50% -50%;
+  border-radius:17%; transition:none; isolation:isolate;
+}
+.crab .wild-cell { aspect-ratio:1/.866; border-radius:40% }
+.wild-cell:active:not(:disabled) { transform:none }
+.sand-tile { position:absolute; width:100%; top:50%; translate:0 -50%; left:0; filter:drop-shadow(0 2px 1px #93432042) }
+.wild-cell:nth-child(3n) .sand-tile { --beach:#ffeaac }
+.wild-cell:nth-child(3n+1) .sand-tile { --beach:#ffd67d }
+.moss { position:absolute; inset:1.6%; border-radius:17%; background:radial-gradient(ellipse at 45% 15%,#ddf484,#9ed54c 75%,#74bd46);
+  box-shadow:inset 0 calc(var(--size)*.005) 1px #feffbe99,inset 0 calc(var(--size)*-.009) #459443;
+}
+.wild-cell:nth-child(even) .moss { background:radial-gradient(ellipse at 41% 9%,#c2ee7b,#79c54e 77%,#4daa4b) }
+.moss:before,.moss:after {
+  content:""; position:absolute; width:5%; height:12%; border-radius:100% 0 100% 0;
+  left:17%; top:17%; background:#4f973965; transform:rotate(-37deg); box-shadow:2px 0 #eaff9870;
+}
+.moss:after { left:24%; top:18%; transform:rotate(16deg) }
+.wild-cell:nth-child(3n) .moss { scale:-1 1 }
+.wild-cell:nth-child(5n) .moss:after { width:7%; height:7%; top:76%; left:79%; border-radius:50%; background:#fff8ad; box-shadow:3px -4px 0 #fff8ad }
+.wild-token { z-index:1; position:absolute; inset:0; pointer-events:none; display:grid; place-items:center; transform-origin:50% 82% }
+.wild-token:before { content:""; position:absolute; width:74%; height:22%; bottom:6%; border-radius:50%; background:#75371563; filter:blur(1px) }
+.wild-body {
+  position:absolute; width:97%; left:1.5%; top:50%; translate:0 -54%; filter:drop-shadow(0 2px 1px #4c221b3b);
+  transform-origin:50% 88%;
+}
+.crab .wild-body { width:90%; left:5% }
+.jelly-lids { transform-box:fill-box; transform-origin:center; animation:blink 4.6s ease-in-out infinite }
+.blue .jelly-lids { animation-delay:-1.88s }
+.claw-arm { transform-origin:23px 61px }
+.cap-top { transform-origin:50px 55px }
+:is(.wild-face,.tile-art,.avatar,.picked) .claw-arm { animation:snipping 1.7s ease-in-out infinite alternate }
+:is(.wild-face,.tile-art,.avatar,.picked) .cap-top { animation:cap-sway 2s ease-in-out infinite alternate }
+.sprig { transform-origin:62px 17px }
+.picked .sprig { animation:sway .37s ease-in-out infinite }
+@keyframes snipping { to { transform:rotate(17deg) } }
+@keyframes cap-sway { from { transform:rotate(-5deg) } to { transform:rotate(5deg) } }
+.wild-board:not(.in-motion) .picked .wild-body { scale:1.09; animation:lift-kid .58s ease-in-out infinite alternate }
+@keyframes lift-kid { to { transform:translateY(-8%) rotate(4deg) } }
+.wild-cell.picked { z-index:2 }
+.wild-board:not(.in-motion) :is(.picked,.involved,.wild-hint) .sand-tile { --beach:#ffc63b; filter:drop-shadow(0 0 2px #db701b) }
+.wild-board:not(.in-motion) :is(.picked,.involved,.wild-hint) .moss { background:linear-gradient(#fff79b,#ffc93d); box-shadow:inset 0 -3px #e78029 }
+.wild-board:not(.in-motion) .picked:after,.wild-cell.just-moved:after {
+  content:""; position:absolute; pointer-events:none; inset:0 3%; border-radius:50%;
+  border:clamp(2px,calc(var(--size)*.007),5px) solid #fff9a3; box-shadow:0 0 0 2px #f99922; z-index:0;
+  background:radial-gradient(#fff2839c,#ffc42f75);
+}
+.wild-cell.just-moved:after { border-color:#fffce998; background:transparent; box-shadow:none }
+.march,.grow-mark {
+  z-index:2;
+  border-radius:50%; display:grid; place-items:center; position:absolute; pointer-events:none;
+  width:56%; aspect-ratio:1; background:linear-gradient(#fffb98,#ffbc21); color:#944114;
+  border:clamp(2px,calc(var(--size)*.006),4px) solid #fffeed; box-shadow:0 3px #c76b25,0 5px 5px #523a2055;
+}
+.march svg,.grow-mark svg { width:100%; height:100% }
+.shove .march {
+  width:49%; right:-2%; bottom:-2%; background:linear-gradient(#ff9072,#f03933); color:white; box-shadow:0 3px #9b2d25;
+}
+.shove { z-index:2 }
+.to-sea .march { animation:nudge .58s ease-in-out infinite alternate }
+.grow-mark { top:18%; width:58% }
+.jump-to { color:#255387; background:linear-gradient(#e0ffff,#70e2f1); box-shadow:0 3px #3085b1,0 5px #0e663540 }
+.seed-at svg { scale:1.08; translate:0 -3% }
+.wild-hint :is(.march,.grow-mark) { background:linear-gradient(#ffb65d,#fe4a25); color:white; width:69%; animation:nudge .39s ease-in-out infinite alternate }
+.wild-hint.shove .march { width:54% }
+@keyframes nudge { to { transform:scale(1.13) translateY(-7%) } }
+.in-motion :is(.march,.grow-mark),.in-motion .just-moved:after { display:none }
+@media(hover:hover) {
+  .wild-cell:enabled:hover :is(.march,.grow-mark) { scale:1.09 }
+  .wild-cell:enabled:not(.wild-target):hover .wild-body { scale:1.06 }
+}
+@media (orientation:portrait) {
+  .wild-shore { width:60%; bottom:-1%; left:-3% }
+  .wild-shore:last-child { right:-3% }
+  .match:is(.crab,.mushroom) { padding-inline:6px; gap:clamp(14px,2.5svh,30px) }
+  .match:is(.crab,.mushroom) .tools { flex-direction:row; justify-content:center; gap:2vw; margin-top:6px }
+  .match:is(.crab,.mushroom) .utility { gap:2vw }
+  .match:is(.crab,.mushroom) .actions:empty { display:none }
+  .match:is(.crab,.mushroom) .action { gap:.3em; min-width:0; min-height:49px; padding:7px 2.6vw; font-size:clamp(14px,3.92vw,21px) }
+  .wild-team { font-size:clamp(14px,4.2vw,22px); padding-right:4% }
+}
+@media (orientation:portrait) and (max-height:740px) {
+  .match:is(.crab,.mushroom) { --size:min(95vw,52svh); gap:11px; padding-top:7px; padding-bottom:12px }
+  .match.crab { --size:min(96vw,54svh) }
+  .match:is(.crab,.mushroom) .action { padding-inline:2vw; min-height:44px }
+  .wild-turn .sky-prompt { font-size:15px; padding-block:5px }
+  .wild-team { height:42px; font-size:15px }
+}
+@media (orientation:portrait) and (max-height:514px) {
+  .match:is(.crab,.mushroom) { --size:min(95vw,49svh); gap:9px }
+}
+@media (max-width:355px) {
+  .match:is(.crab,.mushroom) .utility .icon { display:none }
+  .mushroom-setup .setup-heading h2 { font-size:18px }
+}
+@media (orientation:landscape) {
+  .match:is(.crab,.mushroom) { --size:min(54vw,88svh,776px); row-gap:0 }
+  .match.crab { --size:min(55vw,91svh,810px) }
+  .match:is(.crab,.mushroom) .wild-turn { width:100%; gap:clamp(16px,3.6svh,36px) }
+  .wild-team { font-size:clamp(14px,1.45vw,21px); padding-right:3%; height:clamp(44px,5vw,72px) }
+  .match:is(.crab,.mushroom) .wild-face { width:41% }
+}
+@media (orientation:landscape) and (max-height:550px), (orientation:landscape) and (max-width:850px) {
+  .match:is(.crab,.mushroom) h1 { font-size:clamp(16px,3.1vw,23px) }
+  .match:is(.crab,.mushroom) .wild-turn { gap:13px }
+  .wild-team { height:38px; font-size:13px; padding-right:3%; gap:2% }
+  .wild-team rt { font-size:8px }
+  .wild-team b { font-size:1.2em }
+  .wild-turn .sky-prompt { font-size:14px; padding:.32em .8em }
+  [data-scene=crab] .result-text h2,[data-scene=mushroom] .result-text h2 { font-size:24px; width:fit-content; margin-inline:auto }
+}
+@media (orientation:landscape) and (max-width:560px) {
+  .wild-team { font-size:12px }
+  .wild-turn .sky-prompt rt { font-size:8px }
+  .wild-team b { font-size:1.06em }
+  .match:is(.crab,.mushroom) .wild-face { width:33% }
+  .match:is(.crab,.mushroom) .action { font-size:14px; padding-inline:6px }
+  .match:is(.crab,.mushroom) .utility .icon { display:none }
+}
+
+/* 蟹队起步，后脚先发力，队伍一起横移，最后一只遇到海面才翻身落水。 */
+.wild-board .wild-cell.scuttle { z-index:4 }
+.scuttle .wild-token { animation:crab-run var(--run) linear both }
+.scuttle .crab-feet { transform-origin:25px 66px; animation:little-steps .105s linear 4 alternate }
+.scuttle .claw-arm { animation:nip .16s ease-in-out 3 alternate }
+.scuttle .wild-body { animation:crab-lean var(--run) ease-in-out both }
+.bumped .wild-body { animation-name:crab-knock }
+.wild-board .dives { z-index:5 }
+.dives .wild-token { animation-name:crab-in-surf }
+.dives .wild-body { transform-origin:center; animation:crab-dive var(--run) linear both }
+.dives .wild-token:before { animation:shadow-dip var(--run) linear both }
+.sea-foam { position:absolute; width:100%; aspect-ratio:1; translate:calc(var(--sx)*.62) calc(var(--sy)*.54) }
+.sea-foam svg { width:100%; height:100% }
+.spritz { animation:ocean-spray .39s ease-out calc(var(--run)*.8) both }
+.surf-ring { animation:ocean-ring .42s ease-out calc(var(--run)*.78) both }
+@keyframes crab-run {
+  0%,16% { transform:translate(0,0); animation-timing-function:cubic-bezier(.45,0,.31,1) }
+  75%,100% { transform:translate(var(--sx),var(--sy)) }
+}
+@keyframes little-steps { to { transform:rotate(14deg) translateY(-5px) } }
+@keyframes nip { from { transform:rotate(14deg) } to { transform:rotate(-8deg) } }
+@keyframes crab-lean {
+  15% { transform:scale(1.05,.88) rotate(calc(var(--lean)*-6deg)) }
+  41% { transform:translateY(-11%) rotate(calc(var(--lean)*12deg)) }
+  74% { transform:scale(1.04,.94) }
+}
+@keyframes crab-knock {
+  0%,19% { transform:none }
+  34% { transform:scale(.85,1.1) rotate(calc(var(--lean)*-8deg)) }
+  54% { transform:translateY(-18%) rotate(calc(var(--lean)*17deg)) }
+  77% { transform:scale(1.09,.85) }
+}
+@keyframes crab-in-surf {
+  0%,19% { transform:none; animation-timing-function:ease-in-out }
+  79%,100% { transform:translate(calc(var(--sx)*.65),calc(var(--sy)*.65)) }
+}
+@keyframes crab-dive {
+  0%,17% { transform:none }
+  31% { transform:scale(.93,1.08); animation-timing-function:ease-out }
+  54% { transform:translateY(-12%) rotate(calc(var(--lean)*28deg)) scale(.9); animation-timing-function:ease-in }
+  80% { transform:rotate(calc(var(--lean)*117deg)) scale(.54); opacity:1 }
+  90%,100% { transform:rotate(calc(var(--lean)*161deg)) scale(.16); opacity:0 }
+}
+@keyframes shadow-dip { 0%,22% { opacity:1 } 43%,100% { opacity:0 } }
+@keyframes ocean-spray {
+  0% { opacity:0; transform:scale(.33) }
+  16% { opacity:1 }
+  60% { opacity:1; transform:translateY(-32px) scale(.89) }
+  100% { opacity:0; transform:translateY(-39px) scale(.45) }
+}
+@keyframes ocean-ring { from { opacity:0; transform:scale(.16) } 24% { opacity:1 } to { opacity:0; transform:scale(1.35) } }
+
+/* 菌帽跟随菌柄弹起，种子和原地的母株分离，同化时前后两面轮换。 */
+.wild-board .wild-cell:is(.planting,.flying-cap) { z-index:5 }
+.planting .cap-top { animation:bud-cap .36s ease-in-out }
+.seed-flight { position:absolute; inset:0; display:grid; place-items:center; animation:cap-travel .278s linear both }
+.seed-flight i { position:absolute; width:25%; aspect-ratio:1; border-radius:70% 30% 60% 40%; background:#fff081; border:2px solid #fff; box-shadow:0 0 11px #fff788; animation:seed-arc .278s linear both }
+.wild-cell.sprouting { z-index:2 }
+.sprouting .wild-token { animation:new-mushroom .43s ease-out var(--touch) backwards }
+.sprouting .cap-top { animation:bud-cap .4s ease-in-out var(--touch) backwards }
+.flying-cap .wild-token { animation:cap-travel .435s cubic-bezier(.28,.1,.62,1) both }
+.flying-cap .wild-body { animation:cap-flight .61s linear both }
+.flying-cap .wild-token:before { animation:cap-shadow .61s ease-out both }
+.flying-cap .sprig { animation:cap-sway .22s ease-in-out 3 alternate }
+.spores { position:absolute; width:100%; z-index:5 }
+.spore-ring { animation:ocean-ring .33s ease-out var(--touch) both }
+.dust { animation:seed-dust .43s ease-out var(--touch) both }
+.dust .sparkle { animation:none }
+.changing { z-index:3; perspective:calc(var(--size)*.39) }
+/* 明确切换可见面，防止部分浏览器把带投影的背面也绘制出来。 */
+.changing .wild-token { animation:change-cap .326s linear var(--wait) both; --face:0deg; --front:1; --back:0 }
+.changing .wild-token:last-child { --face:-180deg; --front:0; --back:1 }
+.changing .wild-token:last-child .cap-top { animation:bud-cap .36s ease-in-out calc(var(--wait) + .17s) backwards }
+.changing:after { content:""; position:absolute; width:84%; aspect-ratio:1; border-radius:50%; background:#fffa8f; box-shadow:0 0 14px #fff5a2; animation:cap-glow .43s ease-out var(--wait) both }
+@keyframes cap-travel { from { transform:none } to { transform:translate(var(--sx),var(--sy)) } }
+@keyframes cap-shadow { 42% { scale:.58; opacity:.37 } 72% { scale:1.13; opacity:1 } }
+@keyframes seed-arc {
+  0% { transform:translateY(-40%) scale(.1); opacity:0 }
+  42% { transform:translateY(-173%) rotate(32deg); opacity:1 }
+  86% { opacity:1 }
+  to { transform:translateY(59%) scale(.6); opacity:0 }
+}
+@keyframes new-mushroom {
+  from { opacity:.4; transform:scale(.29,.05) }
+  39% { opacity:1; transform:scale(.88,1.16) }
+  67% { transform:scale(1.1,.88) }
+  85% { transform:scale(.97,1.05) }
+}
+@keyframes bud-cap { 19% { transform:scale(1.08,.78) translateY(5px) } 58% { transform:scale(.91,1.05) translateY(-3px) } }
+@keyframes cap-flight {
+  10% { transform:scale(1.07,.83); animation-timing-function:cubic-bezier(.12,.64,.48,1) }
+  39% { transform:translateY(-64%) rotate(calc(var(--lean)*-13deg)) scale(1.09); animation-timing-function:cubic-bezier(.4,0,.79,.29) }
+  71.3% { transform:scale(1.13,.79) rotate(calc(var(--lean)*7deg)) }
+  85% { transform:translateY(-9%) scale(.97,1.04) }
+}
+@keyframes seed-dust {
+  from { opacity:0; transform:scale(.43) }
+  37% { opacity:1; transform:scale(1.28) }
+  to { opacity:0; transform:scale(1.94) }
+}
+@keyframes change-cap {
+  from { transform:translateY(0) rotateY(var(--face)); opacity:var(--front) }
+  49.9% { opacity:var(--front) }
+  50% { transform:translateY(-26%) rotateY(calc(var(--face) + 90deg)) scale(1.12); opacity:var(--back) }
+  to { transform:translateY(0) rotateY(calc(var(--face) + 180deg)); opacity:var(--back) }
+}
+@keyframes cap-glow { from,to { opacity:0; scale:.5 } 45% { opacity:.92; scale:1.13 } }
+
+/* 专属胜利剧场 */
+[data-result=win][data-scene=crab] .celebration { background:linear-gradient(#5cd3ff,#fff6bc 66%) }
+[data-result=win][data-scene=crab] { --title:#c64426 }
+[data-result=win][data-scene=mushroom] .celebration { background:radial-gradient(ellipse at 50% 67%,#fffd8e,#9add6a 48%,#2e9470 86%) }
+[data-result=win][data-scene=mushroom] { --title:#368422 }
+.surf-roll { animation:surf-in .73s cubic-bezier(.22,.76,.38,1) var(--wave) backwards }
+.surf-winner { transform-origin:168px 157px; animation:sand-arrive .62s ease-out var(--wave) backwards }
+.surf-winner .claw-arm { animation:snipping .26s ease-in-out var(--shell) 9 alternate }
+.prize-clam { transform-origin:168px 225px; animation:clam-open .4s ease-out var(--shell) backwards }
+.pearl { transform-origin:168px 180px; animation:pearl-toss .62s ease-in-out var(--prize) backwards }
+.star-hop { animation:happy-star .52s ease-out var(--glint) 4 }
+@keyframes surf-in { from { transform:translate(-55px,90px) } 55% { transform:translate(-15px,-29px) } }
+@keyframes sand-arrive { from { transform:translateX(-286px) rotate(-19deg) } 63% { transform:translate(10px,-12px) rotate(8deg) } 78% { transform:scale(1.08,.92) } }
+@keyframes clam-open { from { transform:translateY(72px) scale(.57) } 67% { transform:translateY(-6px) scale(1.07) } }
+@keyframes pearl-toss { from { opacity:0; transform:scale(.21) } 45% { opacity:1; transform:translateY(-41px) rotate(20deg) scale(1.14) } 83% { transform:scale(1.08,.89) } }
+@keyframes happy-star { 45% { transform:translateY(-28px) rotate(calc(var(--k)*29deg)) } }
+.king-rise { transform-origin:168px 208px; animation:royal-rise .62s ease-out var(--king) backwards }
+.moss-crown { transform-origin:168px 45px; animation:gold-leaves .62s ease-in calc(var(--crown) - .36s) backwards }
+.king-rise .cap-top { animation:cap-sway .58s ease-in-out 1.38s 6 alternate }
+.tiny-dancer { transform-origin:50px 93px; animation:royal-rise .42s ease-out var(--delay) backwards,dance-bud .56s ease-in-out calc(var(--delay) + .5s) 6 }
+.spore-lamp { animation:lamp-glow 1.4s ease-in-out calc(var(--king) + var(--delay)) infinite alternate backwards }
+@keyframes royal-rise { from { transform:scale(.3,.02); opacity:0 } 52% { transform:scale(.9,1.1) } 74% { transform:scale(1.07,.9) } }
+@keyframes gold-leaves { from { transform:translateY(-86px) rotate(-26deg) } 58% { transform:translateY(3px) rotate(6deg) } 77% { transform:translateY(-8px) rotate(-5deg) } }
+@keyframes dance-bud { 24% { transform:translateY(-17px) rotate(-9deg) } 58% { transform:scale(1.07,.92) } 82% { transform:translateY(-9px) rotate(6deg) } }
+@keyframes lamp-glow { from { transform:scale(.1) translateY(30px); opacity:.1 } to { transform:scale(1.24) translateY(-4px); opacity:1 } }
+
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important }
   .capture-fx { display:none }

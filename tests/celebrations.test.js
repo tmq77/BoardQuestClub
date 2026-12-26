@@ -79,6 +79,20 @@ test('同一圈一起发声，不同圈按翻面落地的节拍依次发声', ()
   assert.ok(notes.every(n => n.end <= audio.currentTime));
 });
 
+test('青蛙连跳时蛙鸣逐渐升高，每一跳只在触水时播放水声', () => {
+  let pitch = 0;
+  for (let index=0;index<4;index++) {
+    const { sounds, notes, audio } = recorder();
+    const duration = 490 - index*25;
+    sounds.play('halma','pounce',{ side:'g', index, jump:true, duration });
+    assert.ok(notes[0].pitch > pitch);
+    pitch = notes[0].pitch;
+    const splash = notes.filter(n=>!n.pitch);
+    assert.equal(splash.length,1);
+    assert.ok(Math.abs(splash[0].time - audio.currentTime - duration*.77/1000)<.0001);
+  }
+});
+
 test('木棋碰撞、跳河、草地吃子、水花与撞机分别发声', () => {
   const events = [['xiangqi','capture'], ['jungle','jump'], ['jungle','capture'], ['jungle','splash'],
     ['flight','roll'], ['flight','hit'], ['flight','land']];

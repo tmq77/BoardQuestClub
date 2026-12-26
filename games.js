@@ -1,5 +1,5 @@
 const Games = (() => {
-  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun' };
+  const human = { gomoku: 'b', xiangqi: 'r', flight: 2, jungle: 'r', reversi: 'sun', halma: 'g' };
 
   function resultFor(game, mode, winner) {
     if (winner === null || winner === 'draw') return winner;
@@ -481,6 +481,178 @@ const Games = (() => {
     start:startReversi, play:playReversi, pick:pickReversi, moves:reversiMoves, flipsAt, count:skyCount,
   };
 
+  // 中国跳棋。横坐标用半个格距，斜向的邻居也能用整数表示。
+  const frogOther = side => side === 'g' ? 'p' : 'g';
+  const pondMaps = new Map();
+  function pondMap(size) {
+    if (pondMaps.has(size)) return pondMaps.get(size);
+    if (size !== 6 && size !== 10) throw new RangeError('每队 6 只或 10 只青蛙');
+    const n = size === 6 ? 3 : 4;
+    const points = [], goals = { g:[], p:[] };
+    const byXY = new Map();
+    for (let y = 0; y <= 4*n; y++) {
+      const edge = Math.min(y,4*n-y);
+      const width = edge < n ? edge : 4*n-edge;
+      const goal = y < n ? 'g' : y > 3*n ? 'p' : null;
+      for (let x = 0 - width; x <= width; x += 2) {
+        const id = points.length;
+        points.push({ x, y, goal, col:(x+width)/2 });
+        byXY.set(x+','+y, id);
+        if (goal) goals[goal].push(id);
+      }
+    }
+    const dirs = [[2,0],[-2,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+    for (const pt of points) {
+      pt.edges = [];
+      for (const [dx,dy] of dirs) {
+        const near = byXY.get((pt.x+dx)+','+(pt.y+dy));
+        if (near === undefined) continue;
+        const far = byXY.get((pt.x+2*dx)+','+(pt.y+2*dy));
+        pt.edges.push({ near, far });
+      }
+    }
+    const map = { n, points, goals };
+    pondMaps.set(size,map);
+    return map;
+  }
+
+  function startHalma(size = 6) {
+    const board = pondMap(size).points.map(pt => pt.goal ? frogOther(pt.goal) : null);
+    const state = { size, board, turn:human.halma, winner:null, last:null, route:[], swapped:false };
+    state.positions = [positionKey(state)];
+    return state;
+  }
+
+  function frogCount({ size, board }, side) {
+    return pondMap(size).goals[side].filter(i => board[i] === side).length;
+  }
+
+  // 先找纯跳跃路径，再补单步。广度优先保证一次点到远处时走最短的合法路线。
+  function frogPaths({ size, board, turn, winner }, from) {
+    const result = new Map();
+    if (winner || !Number.isInteger(from) || board[from] !== turn) return result;
+    const { points, goals } = pondMap(size);
+    const full = goals[turn].every(i => board[i]);
+    const queue = [from];
+    function land(pos, to, jump) {
+      if (to === undefined || to === from || result.has(to)) return;
+      const home = points[to].goal === turn;
+      if (points[pos].goal === turn && !home) return;
+      // 防止堵门。终点区满时，可在最后一落与占位的对方交换，不能穿过它续跳。
+      if (board[to] && !(home && full && board[to] !== turn)) return;
+      const path = pos === from ? [from,to] : [...result.get(pos),to];
+      result.set(to,path);
+      if (jump && !board[to]) queue.push(to);
+    }
+    for (let i = 0; i < queue.length; i++) {
+      const pos = queue[i];
+      for (const { near, far } of points[pos].edges) {
+        if (near !== from && board[near]) land(pos,far,true);
+      }
+    }
+    for (const { near } of points[from].edges) land(from,near,false);
+    return result;
+  }
+
+  function frogMoves(state, only) {
+    const moves = [];
+    for (let i = 0; i < state.board.length; i++) {
+      if ((only != null && i !== only) || state.board[i] !== state.turn) continue;
+      for (const to of frogPaths(state,i).keys()) moves.push([i,to]);
+    }
+    return moves;
+  }
+
+  function playHalma(state, from, to) {
+    const route = frogPaths(state,from).get(to);
+    if (!route) return false;
+    const { board, turn } = state;
+    state.last = [from,to];
+    state.route = route;
+    state.swapped = !!board[to];
+    board[from] = board[to];
+    board[to] = turn;
+    state.turn = frogOther(turn);
+    const key = positionKey(state);
+    state.positions.push(key);
+    if (frogCount(state,turn) === state.size) state.winner = turn;
+    else if (state.positions.filter(p => p === key).length >= 3 || !frogMoves(state).length) state.winner = 'draw';
+    return true;
+  }
+
+  // 鼓励靠拢中路、先带出落后的棋子，进入目标营后从最深处开始填。
+  function frogValue(pt, side, n) {
+    const remaining = side === 'g' ? pt.y : 4*n - pt.y;
+    const center = Math.abs(pt.x);
+    return -remaining*12 - Math.max(0,remaining-3*n)*4 - center*2.4 +
+      (pt.goal === side ? 24 - remaining*3 + center*2 : 0);
+  }
+
+  function frogCandidates(state, only) {
+    const { n, points } = pondMap(state.size);
+    const { board, turn } = state;
+    const foe = frogOther(turn);
+    const candidates = [];
+    for (const [from,to] of frogMoves(state,only)) {
+      const a = points[from], b = points[to];
+      let gain = frogValue(b,turn,n) - frogValue(a,turn,n);
+      if (board[to]) gain += frogValue(b,foe,n) - frogValue(a,foe,n);
+      candidates.push({ from,to,gain });
+    }
+    return candidates.sort((a,b) => b.gain - a.gain);
+  }
+
+  // 在独立棋盘上试走。把留给对方的长跳和下一手可借的桥都计入得分。
+  function pickHalma(state, level, only) {
+    if (state.winner) return null;
+    const config = {
+      easy:[1,1,44], normal:[1,1,9], hard:[2,6,4], master:[3,6,2], expert:[4,7,.5],
+    };
+    const [depth, width, noise] = config[level];
+    const board = state.board.slice();
+    const search = { size:state.size, board, turn:state.turn };
+    const { goals } = pondMap(state.size);
+    function evaluate(action, side, left) {
+      const { from,to,gain } = action;
+      const displaced = board[to];
+      board[from] = displaced;
+      board[to] = side;
+      const foe = frogOther(side);
+      let score = gain;
+      if (goals[side].every(i => board[i] === side)) score = 10000;
+      else if (left > 1) {
+        search.turn = foe;
+        const replies = frogCandidates(search);
+        let best = -Infinity;
+        for (let i = 0; i < Math.min(width,replies.length); i++) {
+          best = Math.max(best,evaluate(replies[i],foe,left-1));
+          if (best === 10000) break;
+        }
+        if (replies.length) score -= best * .86;
+      }
+      board[from] = side;
+      board[to] = displaced;
+      return score;
+    }
+    let best = null, high = -Infinity;
+    for (const move of frogCandidates(state,only)) {
+      const { from,to } = move;
+      let score = evaluate(move,state.turn,depth);
+      if (score === 10000) return [from,to];
+      const next = state.board.slice();
+      next[from] = next[to];
+      next[to] = state.turn;
+      const key = positionKey({ board:next, turn:frogOther(state.turn) });
+      if (state.positions.includes(key)) score -= 125;
+      score += Math.random()*noise;
+      if (score > high) { high = score; best = [from,to]; }
+    }
+    return best;
+  }
+  const halma = {
+    start:startHalma, play:playHalma, pick:pickHalma, moves:frogMoves, paths:frogPaths, map:pondMap, count:frogCount,
+  };
+
   function startFlight() {
     const planes = Array.from({ length: 4 }, () => [-2, -2, -2, -2]);
     return { planes, turn: human.flight, dice: 0, winner: null };
@@ -591,7 +763,7 @@ const Games = (() => {
     start: startFlight, play: fly, pick: pickPlane, roll, pass, choices, options, route, land, trackIndex,
   };
 
-  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi };
+  return { human, resultFor, gomoku, xiangqi, flight, jungle, reversi, halma };
 })();
 
 if (typeof module !== 'undefined') module.exports = Games;

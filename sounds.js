@@ -92,7 +92,30 @@ function createSounds(audio, winBeats) {
     }
   }
 
+  function croak(at, pitch) {
+    // 连续的小脉冲模拟鼓起的声囊，起跳时先扬后落。
+    tone(at, 265*pitch, .155, .069, 455*pitch, 'triangle');
+    for (let i=0; i<5; i++) {
+      const hz = [213,271,322,314,249][i] * pitch;
+      const t = at + .018 + i*.029;
+      tone(t, hz, .071, .052, hz*.92, 'triangle');
+      tone(t, hz*2.1, .089, .036, hz*2.45);
+      tone(t, hz*3.33, .052, .022, hz*3.02);
+    }
+  }
+
+  function pounce(at, { side, index, jump, duration }) {
+    const pitch = (side === 'p' ? 1.19 : 1) * (1 + Math.min(5,index)*.095);
+    const landing = at + duration*.00077;
+    if (jump) croak(at + .046, pitch);
+    else tone(at, 410*pitch, .142, .082, 650*pitch);
+    air(landing, 2200, 550, .132, .14);
+    tone(landing, 308*pitch, .18, .083, 160*pitch);
+    tone(landing+.04, 566*pitch, .11, .053, 1020*pitch);
+  }
+
   const voices = {
+    halma: (at, pitch) => croak(at, pitch),
     reversi: (at, pitch) => bubble(at, 792 * pitch),
     gomoku: (at, pitch) => bell(at, 880 * pitch),
     xiangqi: (at, pitch) => wood(at, 575 * pitch),
@@ -102,7 +125,12 @@ function createSounds(audio, winBeats) {
 
   function win(game, now) {
     const beats = winBeats[game].map(offset => now + offset);
-    if (game === 'gomoku') {
+    if (game === 'halma') {
+      beats.forEach((at,i) => croak(at,[.83,1.16,1.4,1][i]));
+      air(beats[2], 1820, 630, .21, .17);
+      bubble(beats[3]+.12, 1030);
+      bubble(beats[3]+.26, 1360);
+    } else if (game === 'gomoku') {
       beats.forEach((at, i) => bell(at, [587, 735, 882, 1175, 1470][i]));
       tone(beats[4] + .08, 1764, .59, .03);
     } else if (game === 'reversi') {
@@ -142,8 +170,10 @@ function createSounds(audio, winBeats) {
       case 'select': voice(now, 1.18); break;
       case 'start': voice(now, .8); voice(now + .11, 1.06); voice(now + .23, 1.42); break;
       case 'flip': flip(now, reply); break;
+      case 'pounce': pounce(now, reply); break;
       case 'move':
-        if (game === 'reversi') bubble(now, 692 * pitch);
+        if (game === 'halma') croak(now, pitch);
+        else if (game === 'reversi') bubble(now, 692 * pitch);
         else if (game === 'gomoku') {
           tone(now, 1030 * pitch, .14, .087, 940 * pitch);
           tone(now, 2130 * pitch, .062, .027);

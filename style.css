@@ -38,10 +38,11 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .meadow { width:100%; height:min(53%,42vw); bottom:0 }
 .leaves { width:clamp(120px,18%,340px); top:0; z-index:1 }
 .leaves:last-child { right:0; transform:scaleX(-1) }
+/* 六款棋共用一页。横屏三列，竖屏两列。 */
 .camp {
   min-height:100vh; min-height:100svh; display:flex; flex-direction:column;
-  justify-content:center; align-items:center; gap:min(4.3vh,43px);
-  padding:var(--safe-top) 0 max(8vh,var(--safe-bottom));
+  justify-content:center; align-items:center; gap:4vh;
+  padding:var(--safe-top) 0 max(5vh,var(--safe-bottom));
 }
 .sound-control { position:absolute; right:max(4vw,env(safe-area-inset-right)); top:max(3.4vh,var(--safe-top)); z-index:3 }
 .round {
@@ -50,27 +51,27 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   border:2px solid var(--edge); font-size:clamp(17px,2vw,22px);
   box-shadow:0 4px #e5b971,0 7px 0 #71402726, inset 0 3px 0 white;
 }
-.camp h1 { width:min(51vw,78vh,620px); line-height:0 }
+.camp h1 { width:min(43vw,67vh,576px); line-height:0 }
 .club-logo { width:100%; filter:drop-shadow(0 6px 0 #3e878b36) }
 .letter-fill text { fill:url(#mint); stroke:url(#mint) }
 .letter-fill text:nth-child(-n+2) { fill:url(#mango); stroke:url(#mango) }
 .tiles {
-  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:min(94%,191vh,1520px);
-  gap:clamp(10px,1.7vw,28px); align-items:center;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center;
+  gap:min(3.6vh,3vw) 2vw; width:min(94%,201vh,1420px);
 }
 .gomoku { --accent:#19c593; --dark:#0b9d79; --top:#6cdebc; --bottom:#e0f9ac }
 .xiangqi { --accent:#ff9141; --dark:#dc6028; --top:#ffb772; --bottom:#fff1ad }
 .flight { --accent:#619eff; --dark:#3979d7; --top:#75c0ff; --bottom:#d3f3ff }
 .jungle { --accent:#90cb28; --dark:#57a02c }
 .tile {
-  --rim:clamp(6px,.7vw,10px); --radius:clamp(26px,3vw,43px);
-  display:flex; flex-direction:column; padding:var(--rim); background:var(--paper);
-  border-radius:var(--radius); box-shadow:0 0 0 3px #79432047,0 7px 0 #ecca88,0 10px 0 #9f703f80,0 18px 21px #38552730;
+  height:min(21vh,13.8vw,220px); --radius:min(3vw,5vh,38px); --rim:clamp(4px,.7vw,10px);
+  display:flex; padding:var(--rim); background:var(--paper); border-radius:var(--radius);
+  box-shadow:0 0 0 2px #79432047,0 5px 0 #ecca88,0 7px 0 #9f703f70,0 12px 16px #38552726;
   transition:transform .25s cubic-bezier(.2,1.6,.4,1);
 }
 .scene {
-  width:100%; aspect-ratio:1.19; display:grid; place-items:end center; position:relative; isolation:isolate;
-  overflow:hidden; border-radius:calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 19% 19% / calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 10% 10%;
+  width:43%; flex-shrink:0; display:grid; place-items:end center; position:relative; isolation:isolate;
+  overflow:hidden; border-radius:calc(var(--radius) - var(--rim)) 36% 36% calc(var(--radius) - var(--rim));
   background:radial-gradient(#fff5 1.3px,transparent 1.8px) 0 4px/22px 22px,linear-gradient(var(--top),var(--bottom));
   box-shadow:inset 0 4px 0 #6a4a2b19;
 }
@@ -78,16 +79,19 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 .tile-art { width:100%; height:96%; position:absolute; bottom:0; transform-origin:50% 96% }
 .caption {
   display:flex; width:100%; flex:1; align-items:center; justify-content:space-between;
-  padding:6% 4% 7%; font-size:min(2.35vw,4.4vh,35px); font-weight:1000;
+  padding:0 2.5%; font-size:min(2.45vw,4.75vh,36px); font-weight:1000;
 }
 .caption ruby { letter-spacing:.04em }
-.caption rt { color:#936546; letter-spacing:.025em; font-size:max(8px,.46em); font-weight:800 }
+.caption rt { color:#936546; letter-spacing:0; font-size:.43em; font-weight:800 }
 .reversi { --accent:#9673ff; --dark:#6752c7; --top:#8a9eff; --bottom:#ffc9dd }
 .tile.reversi .scene-back { opacity:.7 }
-.tile.reversi .caption { font-size:min(1.99vw,3.82vh,31px) }
-.tile.reversi .caption rt { letter-spacing:0 }
+.tile.reversi .caption { font-size:min(2.04vw,4.1vh,32px) }
+.halma { --accent:#11bda8; --dark:#0a9489; --top:#65e4ea; --bottom:#cff49b }
+.tile.halma .scene { background:linear-gradient(#75e1f3,#bcf7d7 65%,#49d0c4 66%,#70e4d1) }
+.tile.halma .scene-back { opacity:.74 }
+.tile.halma .frog-head { transform-box:fill-box; transform-origin:50% 80%; animation:nod 3s ease-in-out infinite }
 .go {
-  width:1.51em; aspect-ratio:1; border-radius:50%; flex-shrink:0; color:white;
+  width:1.38em; aspect-ratio:1; border-radius:50%; flex-shrink:0; color:white;
   display:grid; place-items:center; background:var(--accent);
   box-shadow:0 4px 0 var(--dark),inset 0 3px 0 #fff6;
 }
@@ -100,38 +104,21 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
 }
 
 @media (orientation:portrait) {
-  .camp { gap:clamp(12px,2.4vh,26px); padding-top:var(--safe-top); padding-bottom:max(4vh,var(--safe-bottom)) }
-  .camp h1 { width:min(72vw,44vh,490px,calc(96vw - 96px)) }
-  .tiles { grid-template-columns:1fr; width:min(90%,54vh,610px); gap:clamp(12px,2vh,22px) }
-  .tile.reversi .caption { font-size:min(5.65vw,3.22vh,36px) }
-  .tile {
-    flex-direction:row; height:clamp(68px,min(32vw,13vh),155px);
-    --rim:clamp(6px,1.5vw,9px); --radius:clamp(24px,6.5vw,40px);
-    box-shadow:0 0 0 2px #79432047,0 5px 0 #ecca88,0 7px 0 #9f703f70,0 12px 16px #38552726;
-  }
-  .scene {
-    width:44%; aspect-ratio:auto; flex-shrink:0;
-    border-radius:calc(var(--radius) - var(--rim)) 40% 40% calc(var(--radius) - var(--rim)) / calc(var(--radius) - var(--rim)) 55% 55% calc(var(--radius) - var(--rim));
-  }
+  .camp { gap:2.3svh; padding-bottom:max(4vh,var(--safe-bottom)) }
+  .camp h1 { width:min(72vw,40vh,490px,calc(96vw - 96px)) }
+  .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(90%,80vh,810px); gap:2.3vh 4vw }
+  .tile { flex-direction:column; height:min(23.2vh,50vw,298px); --radius:min(6vw,3.8vh,34px); --rim:clamp(4px,1.3vw,9px) }
+  .tile .scene { flex:1; min-height:0; width:100%; border-radius:calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 18% 18% / calc(var(--radius) - var(--rim)) calc(var(--radius) - var(--rim)) 10% 10% }
+  .tile .caption { flex:none; padding:3.5% 4% 5%; font-size:min(5.8vw,3.9vh,38px) }
+  .tile.reversi .caption { font-size:min(5vw,3.6vh,36px) }
+  .tile .caption rt { font-size:.48em }
+  .tile .caption .go { width:1.51em }
   .tile-art { height:100%; width:99% }
-  .caption { padding:0 3% 0 2%; font-size:clamp(19px,min(6.55vw,3.9vh),42px) }
-  .caption rt { font-size:.47em }
   .meadow { height:min(44%,78vw); width:160%; left:-30% }
   .sky { width:147%; left:-24%; top:12% }
   .leaves { width:30% }
   .sound-control { top:var(--safe-top); right:max(2vw,env(safe-area-inset-right)) }
   .sound-control .round { width:44px; font-size:16px }
-}
-@media (orientation:landscape) and (max-height:530px) {
-  .camp { gap:3vh; padding:8px 0 7vh }
-  .camp h1 { width:min(40vw,76vh) }
-  .tiles { width:min(94%,191vh); gap:1.7vw }
-  .tile { --radius:20px; --rim:5px }
-  .caption { font-size:min(2.35vw,4.4vh); padding:4% }
-}
-@media (orientation:landscape) and (max-width:680px) {
-  .tile .caption { padding-inline:1% }
-  .tile .caption rt { font-size:1.24vw; letter-spacing:0 }
 }
 
 /* Match layout */
@@ -1219,6 +1206,234 @@ dialog h2:focus { outline:none }
   [data-scene=reversi] .result-text { padding-block:30px 12px }
   [data-scene=reversi] .result-text h2 { font-size:26px; width:fit-content; margin-inline:auto }
   .sky-result svg { width:27px }
+}
+
+.pond-setup .sheet [aria-pressed=true] { color:#07574c; background:#c3f9dd; border-color:#35b791; box-shadow:0 3px #159876 }
+.pond-setup .levels { gap:6px }
+.pond-setup .levels button { min-width:0; padding:6px 1px 10px; font-size:clamp(13px,3.9vw,17px); gap:4px; border-radius:15px }
+.pond-setup .levels svg { width:min(92%,38px); height:35px }
+.pond-setup .levels button rt { font-size:.6em; letter-spacing:0 }
+.pond-setup .sizes span { font-size:1em; white-space:nowrap }
+.frog-guide { display:block; margin:15px auto; border-radius:21px; background:linear-gradient(160deg,#78ead8,#2aa8bd); width:85% }
+@media (orientation:landscape) and (max-height:550px) {
+  .pond-setup .sizes button { gap:3px; font-size:13px }
+  .pond-setup .sizes button rt { font-size:8px; letter-spacing:0 }
+  .pond-setup .levels svg { width:26px; height:28px }
+  .pond-setup .levels button { padding:6px 1px; font-size:14px }
+}
+
+/* 中国跳棋。星形水面由六边网格连接，荷叶和青蛙分别响应落点。 */
+.frog-world { display:none }
+body:has(.match.halma) #landscape { background:radial-gradient(ellipse at 48% 30%,#f5ffe6,#abf3de 52%,#70d9cc) }
+body:has(.match.halma) #landscape > :is(.leaves,.meadow,.sky) { display:none }
+body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
+.frog-world i {
+  position:absolute; width:min(7vw,52px); height:9px; border-radius:50%; border-top:3px solid #fff9;
+  animation:surface-glint 4.4s ease-in-out infinite;
+}
+.frog-world i:nth-child(even) { width:min(3.5vw,25px); border-width:2px }
+.pond-fringe { width:min(21vw,28vh,300px) }
+.pond-fringe:nth-of-type(1) { top:-4%; left:-5% }
+.pond-fringe:nth-of-type(2) { top:-5%; right:-4%; transform:scaleX(-1) }
+.pond-fringe:nth-of-type(3) { bottom:-4%; left:-3%; transform:rotate(-74deg) }
+.pond-fringe:nth-of-type(4) { bottom:-6%; right:-4%; transform:scaleX(-1) rotate(-87deg) }
+@keyframes surface-glint { 0%,100% { opacity:.2; transform:scaleX(.65) } 50% { opacity:.86; transform:translateX(10px) } }
+.match.halma { --size:min(96vw,55svh,700px); color:#174f45; overflow:clip }
+.match.halma header { width:min(94vw,720px) }
+.match.halma h1 {
+  color:#fffbd5; font-size:clamp(24px,3.9svh,39px); font-weight:1000;
+  -webkit-text-stroke:.135em #096c61; paint-order:stroke fill; letter-spacing:.045em;
+  text-shadow:0 .09em #0d7062,0 .14em #045a453f;
+}
+.match.halma h1 rt { color:#136157; font-size:max(.46em,11px); -webkit-text-stroke:0; text-shadow:0 1px white }
+.match.halma .round,.match.halma .utility .action {
+  color:#116d63; border-color:white; background:linear-gradient(#fffef5,#e4fff7);
+  box-shadow:inset 0 -2px 0 #ceebd9,0 4px #44ba9d,0 7px #147a713d;
+}
+.match.halma .hint,.match.halma .actions .primary { background:linear-gradient(#ffef88,#ffba39); border-color:#fff4a0; --ledge:#dc821e }
+.pond-turn .sky-score.g { --tint:#a2e15b; --fill:#eeffcc; --shade:#54ad59; color:#225b29 }
+.pond-turn .sky-score.p { --tint:#ff9ab3; --fill:#ffe9e2; --shade:#de6c86; color:#8a2b49 }
+.pond-turn .sky-score svg { filter:drop-shadow(0 3px 1px #1d563a36) }
+.pond-turn .sky-score b { font-size:clamp(19px,min(6vw,3svh),30px); line-height:1; white-space:nowrap }
+.pond-turn small { font-size:.63em; opacity:.8 }
+.pond-turn .sky-prompt,.pond-turn .sky-prompt ruby:last-child { color:#15534e }
+.pond-turn .sky-score[aria-current] .frog-eyes,.lifted .frog-eyes { transform-origin:50px 33px; animation:blink 3.7s ease-in-out infinite }
+.pond-turn .sky-score[aria-current] .frog-head { transform-origin:50px 63px; animation:nod 2.5s ease-in-out infinite }
+.match.halma .frame {
+  background:linear-gradient(140deg,#fffeda,#b1f082 67%,#cde365); padding:calc(var(--size)*.013);
+  border:2px solid #3ca977; border-radius:calc(var(--size)*.106);
+  box-shadow:inset 0 2px 1px #ffffdd,0 5px #238b6d,0 9px #06554a33,0 15px 32px #0f77574d;
+}
+.board.halma {
+  isolation:isolate; border-radius:calc(var(--size)*.09);
+  background:radial-gradient(ellipse at 42% 52%,#39b5c5,#2099b7 40%,#4dd5cf 76%,#178d94);
+  box-shadow:inset 0 3px 8px #086f7a,0 0 0 1px #299d8a;
+}
+.pond-corner { position:absolute; width:23%; pointer-events:none }
+.pond-corner:nth-of-type(3) { right:2%; top:1%; transform:rotate(17deg) }
+.pond-corner:nth-of-type(4) { left:1.4%; bottom:1%; transform:rotate(-30deg) }
+.swimmer { position:absolute; width:9%; top:10%; left:20%; transform:rotate(47deg); opacity:.82 }
+.swimmer:nth-of-type(2) { left:auto; top:auto; bottom:10.5%; right:19%; transform:rotate(209deg); opacity:.78 }
+.frog-flag {
+  position:absolute; font-size:calc(var(--size)*.032); display:flex; align-items:center; gap:.22em;
+  padding:.36em .69em; border-radius:1.4em; box-shadow:0 3px #0c657950; border:1.8px solid #ffffda;
+}
+.frog-flag.g { left:6%; top:5%; color:#24642a; background:#dcffa1 }
+.frog-flag.p { right:6%; bottom:5%; color:#853452; background:#ffdbdb }
+.frog-flag .icon { width:1.13em; height:1.13em }
+.pond-net { position:absolute; inset:0; width:100%; height:100% }
+.hop-trail { fill:none; stroke:#ffea5e; stroke-width:.1; stroke-dasharray:.12 .12; animation:jump-dots 1.1s linear infinite }
+@keyframes jump-dots { to { stroke-dashoffset:-.96 } }
+.halma .lotus-pad,.pond-actor { position:absolute; width:var(--pitch); height:auto; aspect-ratio:1; translate:-50% -50%; pointer-events:none }
+.halma .lotus-pad { cursor:default }
+.halma .lotus-pad:is(.my-frog,.landing) { pointer-events:auto; cursor:pointer }
+.halma[aria-busy=true] .lotus-pad { pointer-events:none }
+.halma .lotus-pad:enabled:after {
+  content:""; position:absolute; inset:-7.6% 0; clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+.halma .lotus-pad:not(:disabled):active { transform:none }
+.lily {
+  position:absolute; width:78%; aspect-ratio:1.06; top:14%; border-radius:50%;
+  background:#138f7c; box-shadow:0 calc(var(--size)*.004) 2px #00526366;
+}
+.lily:before,.lily:after { content:""; position:absolute; border-radius:50%; inset:0; pointer-events:none }
+.lily:before {
+  inset:-7% 0 7%; background:radial-gradient(ellipse at 40% 18%,#c6f9a7,#72dfae 61%,#2dbc94);
+  box-shadow:inset 0 1.5px 0 #cbffee, inset 0 -2px 0 #149c82a1;
+}
+.lily:after {
+  inset:-7% 0 7%; transform:rotate(var(--tilt));
+  background:radial-gradient(circle at 27% 31%,#fbfffdcf 0 4%,#ebffff77 5% 8%,transparent 9%),
+    conic-gradient(from -12deg,#178a85 24deg,transparent 25deg 102deg,#24976033 104deg 108deg,transparent 110deg 203deg,#197e5733 204deg 208deg,transparent 209deg);
+}
+.nest-g .lily:before { background:linear-gradient(#ecff9c,#a2d650) }
+.nest-p .lily:before { background:linear-gradient(#ffe0c6,#ff99aa) }
+.vacated .lily { outline:2px dashed #fff6ae; outline-offset:1px }
+.arrived .lily { outline:3px solid #ffe259; box-shadow:0 0 0 5px #fff7d6 }
+.frog { position:absolute; width:104%; height:104%; top:-8%; left:-2%; pointer-events:none; filter:drop-shadow(0 2px 1px #08514f59) }
+.my-frog:active .frog { scale:1.12 }
+.lifted { z-index:3 }
+.lifted .lily,.landing .lily { outline:2px solid #fffac2; box-shadow:0 0 0 4px #ffb51b,0 0 10px 4px #ffea5080 }
+.lifted .frog { translate:0 -16%; scale:1.15; animation:frog-bob .75s ease-in-out infinite alternate }
+.landing .lily:before { background:linear-gradient(#fffbab,#ffc333) }
+.landing .lily:after { display:none }
+.landing-mark {
+  display:grid; place-items:center; position:absolute; width:68%; aspect-ratio:1; border-radius:50%; color:#824110;
+  font:1000 clamp(14px,calc(var(--size)*.041),34px)/1 "Trebuchet MS",sans-serif;
+}
+.landing-mark:empty { width:30%; background:#07876b; box-shadow:0 0 0 2px #ffffbe }
+.exchange .landing-mark { color:white; background:#ba3454; top:-25%; right:-15%; z-index:1; width:57% }
+.guided { z-index:4 }
+.guided .lily { outline:3px solid #fffbe2; box-shadow:0 0 0 5px #db5b1e,0 0 0 7px #fff692 }
+.guided .landing-mark { background:#e85621; color:white }
+.guided .landing-mark:empty { width:42% }
+.guided:before {
+  content:""; position:absolute; width:32%; height:23%; clip-path:polygon(0 0,100% 0,50% 100%);
+  background:#ff541d; top:-37%; animation:frog-bob .5s ease-in-out infinite alternate;
+}
+@media(hover:hover) {
+  .my-frog:hover .frog { translate:0 -9% }
+  .landing:hover .lily { scale:1.12 }
+}
+@keyframes frog-bob { to { transform:translateY(-8%) rotate(4deg) } }
+
+.travelling .landing-mark,.travelling .guided:before { display:none }
+.travelling .lotus-pad:not(.dipped) .lily { outline:none; box-shadow:0 2px #13745d }
+.travelling .landing:not(.dipped) .lily:before { background:#8ee4b6 }
+.pond-actor {
+  --rise:-84%; --angle:calc(var(--lean) * 12deg); z-index:6;
+  animation:cross-water var(--hop) linear both;
+}
+.pond-actor.low { --rise:-35%; --angle:calc(var(--lean) * 6deg) }
+.pond-actor.swapping { --rise:-23%; z-index:5 }
+.pond-actor:before {
+  content:""; position:absolute; left:11%; bottom:1%; width:78%; height:50%; background:#04505f70; border-radius:50%;
+  animation:frog-shadow var(--hop) ease-in-out both;
+}
+.pond-actor .frog { transform-origin:50% 90%; animation:leap-frog var(--hop) linear both }
+.pond-actor .frog-kick { transform-origin:27px 68px; animation:kick var(--hop) ease-in-out both }
+.pond-actor .frog-head { transform-origin:50px 58px; animation:head-bounce var(--hop) ease-in-out both }
+.pond-actor .frog-eyes { transform-origin:50px 33px; animation:frog-squint var(--hop) ease-in-out both }
+.pond-impact { position:absolute; width:var(--pitch); aspect-ratio:1; translate:-50% -50%; z-index:7; pointer-events:none }
+.pond-impact .wave { width:100%; height:100% }
+.pond-impact ellipse,.pond-impact g { animation:water-pop .28s ease-out calc(var(--hop)*.75) both }
+.pond-impact g { animation-name:water-drops }
+.dipped .lily { animation:dip-leaf var(--hop) ease-in-out both }
+@keyframes cross-water {
+  0%,15% { left:var(--x1); top:var(--y1) }
+  77%,100% { left:var(--x2); top:var(--y2) }
+}
+@keyframes leap-frog {
+  0% { transform:translateY(0) }
+  13% { transform:scale(1.09,.79); animation-timing-function:cubic-bezier(.18,.5,.44,1) }
+  46% { transform:translateY(var(--rise)) scale(1.03,1.12) rotate(var(--angle)); animation-timing-function:cubic-bezier(.54,0,.78,.52) }
+  77% { transform:translateY(2%) scale(1.13,.8) rotate(0); animation-timing-function:ease-out }
+  92% { transform:translateY(-6%) scale(.98,1.05); animation-timing-function:ease-in }
+  to { transform:none }
+}
+@keyframes kick {
+  10% { transform:rotate(14deg) }
+  34%,57% { transform:translateY(7px) rotate(-25deg) scale(1.06,1.28) }
+  79% { transform:rotate(9deg) }
+}
+@keyframes head-bounce { 15%,78% { transform:translateY(6px) } 48% { transform:translateY(-6px) } }
+@keyframes frog-squint { 0%,21%,70%,93%,100% { transform:scaleY(1) } 12%,78% { transform:scaleY(.21) } }
+@keyframes frog-shadow { 46% { opacity:.53; transform:scale(.65) } 77% { transform:scale(1.08) } }
+@keyframes dip-leaf { 0%,70%,100% { transform:none } 81% { transform:translateY(11%) scale(1.04,.93) } 92% { transform:translateY(-5%) } }
+@keyframes water-pop {
+  0% { opacity:0; transform:scale(.62) }
+  25% { opacity:1; transform:scale(1.25) }
+  100% { opacity:0; transform:scale(2.1) }
+}
+@keyframes water-drops {
+  0% { transform:translate(calc(var(--dx)*.46),25px) scale(.1); opacity:0 }
+  42% { transform:translate(var(--dx),var(--dy)) scale(var(--size)); opacity:1 }
+  100% { transform:translate(calc(var(--dx)*1.35),calc(var(--dy) + 44px)) scale(.28); opacity:0 }
+}
+[data-result=win][data-scene=halma] .celebration {
+  background:linear-gradient(#63d9ef,#e3ffb4 52%,#8cdb65 53%,#57dbc9 61%,#1a9ebe);
+}
+[data-result=win][data-scene=halma] { --title:#12896c }
+.chorus { animation:choir .86s ease-in-out var(--beat) 5 }
+.chorus .frog-kick { transform-origin:27px 68px; animation:kick .86s ease-in-out var(--beat) 5 }
+.music-star { animation:light-up .45s ease-out var(--beat) backwards }
+.bloom { animation:lotus-bloom .78s cubic-bezier(.24,1.67,.41,1) .63s backwards }
+@keyframes choir { 15% { transform:translateY(8px) scale(1.09,.82) } 48% { transform:translateY(-27px) rotate(-8deg) } 70% { transform:translateY(3px) rotate(5deg) } }
+@keyframes lotus-bloom { from { transform:scale(.16) } }
+@media (orientation:portrait) {
+  .pond-fringe { width:min(32vw,20svh) }
+  .pond-fringe:nth-of-type(1),.pond-fringe:nth-of-type(2) { top:-3% }
+  .pond-fringe:nth-of-type(3),.pond-fringe:nth-of-type(4) { bottom:-4% }
+  .match.halma { gap:clamp(12px,2svh,26px); padding-inline:6px }
+  .match.halma .tools { flex-direction:row; gap:2vw; justify-content:center; margin-top:5px }
+  .match.halma .utility { gap:2vw }
+  .match.halma .actions:empty { display:none }
+  .match.halma .action { padding:7px 3vw; font-size:clamp(14px,4vw,21px); min-width:0; min-height:48px; gap:.3em }
+  .pond-turn .sky-score { height:clamp(42px,6.4svh,75px); gap:2%; padding-right:3% }
+  .pond-turn .sky-score svg { width:40% }
+  .pond-turn .sky-prompt { font-size:clamp(15px,2.35svh,23px) }
+}
+@media (orientation:portrait) and (max-height:740px) {
+  .match.halma { --size:min(96vw,51svh); gap:9px; padding-top:8px; padding-bottom:16px }
+  .match.halma .action { padding-inline:2.3vw; min-height:44px }
+  .pond-turn .sky-score { font-size:14px }
+  .pond-turn .sky-score b { font-size:17px }
+}
+@media (orientation:landscape) {
+  .match.halma { --size:min(54vw,80svh,790px) }
+  .match.halma header { width:100% }
+  .pond-turn .sky-prompt { color:#195c4c; box-shadow:0 4px #23775540 }
+  .pond-turn .sky-score { gap:2%; padding-right:3%; font-size:clamp(13px,1.5vw,21px) }
+  .pond-turn .sky-score b { font-size:clamp(17px,2.2vw,28px) }
+  .pond-turn .sky-score svg { width:39% }
+}
+@media (orientation:landscape) and (max-width:840px), (orientation:landscape) and (max-height:540px) {
+  [data-scene=halma] .result-text h2 { width:fit-content; margin-inline:auto; font-size:25px }
+  .match.halma h1 { font-size:clamp(17px,3.4vw,23px) }
+  .pond-turn .sky-score b { font-size:16px }
+  .pond-turn .sky-score rt { font-size:8px }
+  .pond-turn .sky-score { font-size:12px; padding-right:4% }
+  .match.halma .action { font-size:14px; padding-inline:9px }
 }
 
 @media (prefers-reduced-motion:reduce) {

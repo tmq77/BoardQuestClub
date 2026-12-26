@@ -363,13 +363,142 @@ const Art = (() => {
     return { axis:`${-Math.sign(dy)},${Math.sign(dx)},0`, wave, delay:flipTiming.start + wave*flipTiming.step };
   }
 
+  // 分开画腿、躯干和眼睛，棋子起跳时可以独立蹬腿、收脚。
+  function frogKit() {
+    const skin = (side, light, mid, dark, ink) => `
+      <radialGradient id="gum-${side}" cx=".39" cy=".22" r=".78">
+        <stop stop-color="${light}"/><stop offset=".62" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/>
+      </radialGradient>
+      <g id="foot-${side}" stroke="${ink}" stroke-width="2.6" fill="url(#gum-${side})">
+        <path d="M31 60C9 51 -1 64 14 78Q9 83 7 87Q8 92 16 88Q19 95 24 88Q31 91 32 82L29 77Q44 68 31 60Z"/>
+        <path d="M13 67Q16 62 21 63" stroke="${light}" fill="none" stroke-width="3"/>
+      </g>
+      <g id="torso-${side}" stroke="${ink}" stroke-width="2.6" fill="url(#gum-${side})">
+        <ellipse cx="50" cy="69" rx="31" ry="23"/>
+        <ellipse cx="50" cy="73" rx="23" ry="16" fill="#fff4bf" stroke="none"/>
+        <path id="mitt-${side}" d="M27 64Q20 82 29 89Q34 93 36 87Q44 91 43 82L39 69Z"/>
+        <use href="#mitt-${side}" transform="translate(100 0) scale(-1 1)"/>
+      </g>
+      <g id="face-${side}">
+        <path d="M9 39C3 13 26 1 41 17Q50 15 59 17C77 0 98 15 91 39C113 78 -13 78 9 39Z"
+          fill="url(#gum-${side})" stroke="${ink}" stroke-width="3.1"/>
+        <path d="M15 56Q26 46 50 47T85 56Q75 66 50 66T15 56" fill="#fff8db"/>
+        <path d="M13 26Q16 15 26 15M63 21Q73 10 83 19" fill="none" stroke="#ffffec" stroke-width="3" opacity=".88"/>
+        <g fill="${side === 'g' ? '#ff8b81' : '#ff6685'}">
+          <ellipse cx="20" cy="48" rx="8" ry="5"/><ellipse cx="80" cy="48" rx="8" ry="5"/>
+        </g>
+        <path d="M38 49Q50 55 62 49C60 65 40 65 38 49Z" fill="#70283b" stroke="#592135" stroke-width="2"/>
+        <path d="M42 57Q50 53 58 57Q50 65 42 57" fill="#ff8d8e"/>
+        <path stroke="${ink}" stroke-width="2.6" d="M46 42h.3M54 42h.3"/>
+        ${side === 'p' ? flower(88,18,.64,'#fff8b9') : `<path d="M50 18Q34 17 37 6Q49 5 50 15Q54 2 66 5Q64 18 50 18Z"
+          fill="#8fe33c" stroke="#2a8642" stroke-width="2"/><path d="M50 19L58 11" stroke="#338a3c" stroke-width="2"/>`}
+      </g>`;
+    const petal = `<path d="M0 2Q-21-14 0-41Q22-14 0 2Z" fill="url(#pink-petal)" stroke="#f89ca3" stroke-width="1.7"/>`;
+    return `<svg width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+      ${skin('g','#efff91','#acdf33','#50b437','#226334')}
+      ${skin('p','#ffe0e3','#ff92a8','#ef5483','#9f3458')}
+      <g id="frog-eyes">${[28,72].map(x=>`<g transform="translate(${x} 33)">
+        <circle r="13.2" fill="#fffef5"/><circle cy=".7" r="10.8" fill="#3a2331"/>
+        <path d="M-7 4Q0 9 7 4Q1 14-7 4Z" fill="#834551"/>
+        <circle cx="-3.4" cy="-3.8" r="4" fill="white"/><circle cx="4.2" cy="3" r="1.9" fill="#fffad1"/>
+      </g>`).join('')}</g>
+      <linearGradient id="pink-petal" x2="0" y2="1"><stop stop-color="#fff6ee"/><stop offset=".48" stop-color="#ffabc0"/><stop offset="1" stop-color="#f75591"/></linearGradient>
+      <g id="pink-lotus">
+        <ellipse rx="49" ry="13" cy="9" fill="#12685c" opacity=".22"/>
+        ${[-76,76,-41,41,0].map(a=>`<g transform="rotate(${a})">${petal}</g>`).join('')}
+        <ellipse rx="15" ry="9" fill="#ffbd2c" stroke="#ffefa3" stroke-width="3"/>
+        ${[-112,112,-157,157].map(a=>`<g transform="rotate(${a}) scale(.63 .72)">${petal}</g>`).join('')}
+        <path d="M-25 4Q0 36 25 4Q0 14-25 4Z" fill="#fff1ef" stroke="#ff96a6" stroke-width="1.8"/>
+      </g>
+      <linearGradient id="lotus-green" x2=".27" y2="1"><stop stop-color="#e0fb74"/><stop offset=".48" stop-color="#84da44"/><stop offset="1" stop-color="#22af72"/></linearGradient>
+      <g id="floating-leaf">
+        <ellipse cy="7" rx="48" ry="38" fill="#035e6f" opacity=".25"/>
+        <path d="M-35-27A47 38 0 1 0-12-37L-6-1Z" fill="url(#lotus-green)" stroke="#288f5b" stroke-width="2.6"/>
+        <path d="M-39-14Q-46 5-30 20M-6-33Q19-37 32-21" fill="none" stroke="#ecffb1" stroke-width="3"/>
+        <path d="M0 0l30-14M0 0l-5 31M0 0l28 19M0 0l-31 3" stroke="#378755" stroke-width="2" opacity=".38"/>
+        <circle cx="13" cy="12" r="5" fill="#cffff4" opacity=".66"/><circle cx="12" cy="10" r="2.3" fill="white"/>
+      </g>
+      <g id="koi">
+        <path d="M-6 15Q-28 22-18 43L-3 32M7 15Q25 16 18 36L4 30M0 56Q-9 78-24 74Q-15 87-4 80Q12 89 12 81L2 56" fill="#ffb275"/>
+        <path d="M0 71C-30 40-21-3 0-3C26-2 21 38 4 60Z" fill="#fff6cc"/>
+        <path d="M-12 5Q0-11 12 3Q15 13 0 16Q-11 14-12 5M-17 28Q0 17 16 33L10 48Q-9 35-14 43Z" fill="#ff7845"/>
+        <circle cx="-12" cy="10" r="2" fill="#675139"/><circle cx="12" cy="10" r="2" fill="#675139"/>
+      </g>
+    </defs></svg>`;
+  }
+
+  function frog(side, joy = false) {
+    const foot = `<use href="#foot-${side}"/>`;
+    return `<g class="frog-body">
+      <g class="frog-kick">${foot}</g><g transform="translate(100 0) scale(-1 1)"><g class="frog-kick">${foot}</g></g>
+      <use href="#torso-${side}"/>
+      <g class="frog-head"><use href="#face-${side}"/>
+        ${joy ? '<path d="M18 36q10-16 20 0M62 36q10-16 20 0" stroke="#462737" stroke-width="5" fill="none"/>' :
+          '<use href="#frog-eyes" class="frog-eyes"/>'}
+      </g>
+    </g>`;
+  }
+
+  function frogCard() {
+    return `<g transform="translate(131 161) scale(2.22 .9)"><use href="#floating-leaf"/></g>
+      <g transform="translate(130 31) rotate(8 50 50) scale(1.16)">${frog('p')}</g>
+      <g transform="translate(21 24) rotate(-8 80 80) scale(1.62)">${frog('g')}</g>
+      <use href="#pink-lotus" transform="translate(193 159) scale(1.12)"/>
+      ${sparkle(24,52,1.44)}${sparkle(146,29,.9)}`;
+  }
+
+  // 荷塘边缘的叶丛在棋盘外，鱼和水波在荷叶下方。
+  function lilyPond() {
+    const fronds = Array.from({length:7},(_,i) => `<path transform="rotate(${i*15-16}) scale(${.67+i%3*.14})"
+      d="M0 4Q-38-86 5-162Q19-129 0 4Z" fill="${['#49b269','#80cf45','#c8eb52'][i%3]}"/>`).join('');
+    const clusters = [[-12,16,-32,1],[68,-3,28,.79],[42,61,-45,.62],[123,13,67,.48],[6,113,22,.54]];
+    const group = clusters.map(([x,y,r,k]) => `<use href="#floating-leaf" transform="translate(${x} ${y}) rotate(${r}) scale(${k})"/>`).join('');
+    const foliage = svg(`${group}<g transform="translate(5 15) scale(.7 -.7)">${fronds}</g>
+      <use href="#pink-lotus" transform="translate(43 54) scale(.96)"/>
+      ${flower(89,26,.56,'#fffbcb')}${sparkle(20,108,1.3)}`, '0 0 145 145','pond-fringe');
+    const waves = Array.from({length:31},(_,i)=>`<i style="left:${i*43%101}%;top:${(i*61+4)%99}%;animation-delay:-${i%7*.77}s"></i>`).join('');
+    return `<div class="frog-world">${waves}${foliage.repeat(4)}</div>`;
+  }
+
+  function pondCorner() {
+    return svg(`<use href="#floating-leaf" transform="translate(15 56) rotate(60) scale(.66)"/>
+      <use href="#floating-leaf" transform="translate(68 29) rotate(-75) scale(.56)"/>
+      <use href="#floating-leaf" transform="translate(62 68) rotate(80) scale(.72)"/>
+      <use href="#pink-lotus" transform="translate(49 46) scale(.85)"/>
+      ${sparkle(94,66,1.2)}${sparkle(82,6,.95)}`, '0 0 104 108','pond-corner');
+  }
+
+  function frogFestival(mood, winner) {
+    if (mood !== 'win') {
+      return svg(`<g class="celebrant">
+        <g transform="translate(9 -18) scale(2.22)">${frog('g',mood === 'draw')}</g>
+        ${mood === 'hug' ? heart() : star(120,195,2.38)}
+        <g class="left-arm">${paw(62,184,'#adf149',-28)}</g>
+        <g class="right-arm">${paw(176,184,'#adf149',28)}</g></g>
+        ${sparkle(19,135,1.3)}${sparkle(208,30,1.45)}`, '-14 -28 268 278','finale');
+    }
+    const beats = winBeats.halma;
+    const frogs = [[54,155,.91],[270,155,.91],[162,121,1.52]].map(([x,y,k],i) =>
+      `<g transform="translate(${x} ${y}) scale(${k})" style="--beat:${beats[i]}s">
+        <use href="#floating-leaf" transform="translate(0 43) scale(1.13 .6)"/>
+        <g class="chorus"><g transform="translate(-50 -49)">${frog(winner,true)}</g></g></g>`).join('');
+    return svg(`<g data-chorus="${winner}">${cloud(-33,26,1.5)}${cloud(238,16,1.7)}
+      ${frogs}<g transform="translate(162 207) scale(1.24)"><use class="bloom" href="#pink-lotus"/></g>
+      ${[50,263,139,213].map((x,i)=>`<g transform="translate(${x} ${i>1?26:76})">
+        <g class="music-star" style="--beat:${beats[i]}s">${star(0,0,i>1?.72:.94)}</g></g>`).join('')}
+      ${sparkle(93,87,1.32)}${sparkle(239,92,1.05)}${sparkle(28,138,.82)}
+    </g>`,'0 0 324 245','finale frog-show');
+  }
+
   function avatar(game) {
+    if (game === 'halma') return svg(frog('g'),'0 0 100 100','avatar');
     if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'avatar');
     if (game === 'jungle') return animal(6, 'avatar');
     return svg(face(game, ''), '6 0 228 198', 'avatar');
   }
 
   function picture(game) {
+    if (game === 'halma') return svg(frogCard(),'0 0 260 207','tile-art');
     if (game === 'reversi') return svg(skyPair(), '0 0 250 211', 'tile-art');
     if (game === 'jungle') {
       return `<span class="tile-art jungle-family">${animal(8)}${animal(6)}${animal(1)}</span>`;
@@ -398,6 +527,7 @@ const Art = (() => {
     flight: [.12, 1.03],
     jungle: [.35, .54, .82, 1.19],
     reversi: [.13, .65, .98, 1.33],
+    halma: [.29, .51, .8, 1.16],
   };
 
   function fiveStars(winner) {
@@ -556,6 +686,7 @@ const Art = (() => {
   }
 
   function finale(game, mood, winner, rank = 6) {
+    if (game === 'halma') return frogFestival(mood,winner ?? 'g');
     if (game === 'reversi') return skyParty(mood, winner ?? 'sun');
     if (mood === 'win') {
       if (game === 'gomoku') return fiveStars(winner ?? 'b');
@@ -671,6 +802,7 @@ const Art = (() => {
     figures, svg, icon, sparkle, star, sprout, cloud, flower, avatar, picture, finale, logo, landscape,
     planeToken, badgePosition, stoneFace, animals, animal, pond, captureSparks, winBeats,
     skyKit, skyFace, skyWorld, flipPath, flipTiming,
+    frogKit, frog, lilyPond, pondCorner,
   };
 })();
 

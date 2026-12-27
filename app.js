@@ -992,16 +992,52 @@
       (hasHint() ? action('hint',icon('hint') + label('提示','tí shì'),'hint') : '');
   }
 
-  function iceTurn(busy) {
-    const scores = ['orange','blue'].map(side => {
-      const active = state.turn === side && !state.winner;
-      const remaining = state.stock[side] - (active && selected !== null ? 1 : 0);
-      return `<div class="rink-team ${side}" ${active ? 'aria-current="true"' : ''}>
+  const iceSides = ['orange','blue'];
+  function iceTurn() {
+    const scores = iceSides.map(side =>
+      `<div class="rink-team ${side}">
         ${svg(Art.penguin(side),'0 -2 100 112','team-face')}${label(...sideName(side))}
         <span class="bearing" aria-label="${side==='orange'?'向上':'向下'}">${side==='orange'?'↑':'↓'}</span>
-        <span class="supply" aria-label="还剩 ${remaining} 块冰">${cubeIcon()}<b>${remaining}</b></span>
-      </div>`;
-    }).join('');
+        <span class="supply">${cubeIcon()}<b></b></span>
+      </div>`).join('');
+    return `<div class="turn sky-turn ice-turn" role="status"><div class="sky-scores">${scores}</div>
+      <div class="sky-prompt"></div></div>`;
+  }
+
+  function iceBoard() {
+    const { size } = state;
+    const cells = state.board.map((_,at)=>`<button class="floe" data-at="${at}"></button>`).join('');
+    const racers = iceSides.map(side=>`<span class="racer" data-penguin="${side}">
+      <span class="skier">${svg(Art.penguin(side),'0 -2 100 112','penguin-body')}</span></span>`).join('');
+    return `<div class="frame"><div class="board ice" role="group" aria-label="冰块封路棋 ${size} 行 ${size} 列"
+      style="--n:${size}">${cells}${racers}</div></div>`;
+  }
+
+  // 移动、落地共用同一个坐标系，转屏时一格始终是企鹅容器自身的宽高。
+  function icePosition(at) {
+    return `translate3d(${at%state.size*100}%,${Math.floor(at/state.size)*100}%,0)`;
+  }
+
+  function refreshIce(busy) {
+    const { size,board,turn,last,winner } = state;
+    const rink = app.querySelector('.board.ice');
+    rink.classList.remove('skating');
+    rink.classList.toggle('choosing',placing);
+    rink.setAttribute('aria-busy',String(busy));
+    for (const side of iceSides) {
+      const active = turn===side && !winner;
+      const team = app.querySelector('.rink-team.'+side);
+      if (active) team.setAttribute('aria-current','true');
+      else team.removeAttribute('aria-current');
+      const supply = team.querySelector('.supply');
+      const remaining = state.stock[side] - (active && selected !== null ? 1 : 0);
+      supply.setAttribute('aria-label',`还剩 ${remaining} 块冰`);
+      supply.querySelector('b').textContent = remaining;
+      const racer = rink.querySelector(`[data-penguin="${side}"]`);
+      racer.style.setProperty('--spot',icePosition(board.indexOf(side)));
+      racer.classList.remove('moving','vault');
+      racer.classList.toggle('ready',active);
+    }
     let prompt;
     if (state.winner) prompt = status(false);
     else if (busy) prompt = label('蓝队想一想','lán duì xiǎng yi xiǎng');
@@ -1010,15 +1046,12 @@
     else if (selected !== null) prompt = label('冰放好啦，点箭头走','bīng fàng hǎo la, diǎn jiàn tóu zǒu');
     else if (!state.last) prompt = label('点金箭头，去找橙旗','diǎn jīn jiàn tóu, qù zhǎo chéng qí');
     else prompt = label(...sideName(state.turn)) + label('点金箭头走','diǎn jīn jiàn tóu zǒu');
-    return `<div class="turn sky-turn ice-turn" role="status"><div class="sky-scores">${scores}</div>
-      <div class="sky-prompt">${prompt}</div></div>`;
-  }
+    app.querySelector('.ice-turn .sky-prompt').innerHTML = prompt;
 
-  function iceBoard(busy) {
-    const { size,board,turn,last,winner } = state;
     const from = board.indexOf(turn);
     const available = busy || winner ? [] : placing ? Games.ice.blocks(state) : Games.ice.moves(state,selected);
-    const cells = board.map((piece,at) => {
+    const cells = rink.querySelectorAll('.floe');
+    board.forEach((piece,at) => {
       const cls = ['floe'];
       const row = Math.floor(at/size), col = at%size;
       const goal = !row ? 'orange' : row === size-1 ? 'blue' : null;
@@ -1039,10 +1072,7 @@
         name += at === selected ? ' 待放冰块' : ' 冰块';
         content = cubeIcon();
       } else if (piece) {
-        cls.push('occupied');
-        if (!winner && piece === turn) cls.push('ready');
         name += ' '+sideName(piece)[0]+'企鹅';
-        content = `<span class="racer">${svg(Art.penguin(piece),'0 -2 100 112','skier')}</span>`;
       } else if (enabled) {
         if (placing) {
           name += ' 可以放冰块';
@@ -1069,10 +1099,12 @@
         cls.push('ice-hint');
         name += ' 推荐';
       }
-      return `<button class="${cls.join(' ')}" data-at="${at}" ${enabled?'':'disabled'} aria-label="${name}">${content}</button>`;
-    }).join('');
-    return `<div class="frame"><div class="board ice ${placing?'choosing':''}" role="group"
-      aria-label="冰块封路棋 ${size} 行 ${size} 列" style="--n:${size}" aria-busy="${busy}">${cells}</div></div>`;
+      const cell = cells[at];
+      cell.className = cls.join(' ');
+      cell.disabled = !enabled;
+      cell.setAttribute('aria-label',name);
+      if (content || cell.firstChild) cell.innerHTML = content;
+    });
   }
 
   function iceHint() {
@@ -1107,8 +1139,8 @@
   }
 
   function skate() {
-    const { from,to,side,block,via } = state.last;
-    const { size } = state;
+    const { size,last } = state;
+    const { from,to,side,block,via } = last;
     const botIce = mode === 'solo' && side==='blue' && block !== null;
     if (lowMotion.matches) {
       if (botIce) playSound('freeze');
@@ -1136,17 +1168,14 @@
     function go() {
       const jump = via !== null;
       const duration = jump ? 680 : 470;
-      const start = cell(from);
-      // 位移以一格为单位。转向跳的最高点经过对手，旋转屏幕也会落在正确的位置。
-      const dx = i => (i%size-from%size)*100;
-      const dy = i => (Math.floor(i/size)-Math.floor(from/size))*100;
-      const lean = Math.sign(dx(to)) || (side==='orange' ? 1 : -1);
-      start.classList.add('moving',jump?'vault':'glide');
-      start.style.cssText = `--dx:${dx(to)}%;--dy:${dy(to)}%;--lean:${lean};--travel:${duration}ms`;
-      if (jump) {
-        start.style.setProperty('--mx',`${dx(via)}%`);
-        start.style.setProperty('--my',`${dy(via)}%`);
-      }
+      const racer = rink.querySelector(`[data-penguin="${side}"]`);
+      const lean = Math.sign(to%size-from%size) || (side==='orange' ? 1 : -1);
+      racer.style.setProperty('--goal',icePosition(to));
+      racer.style.setProperty('--lean',lean);
+      racer.style.setProperty('--travel',duration+'ms');
+      if (jump) racer.style.setProperty('--via',icePosition(via));
+      racer.classList.toggle('vault',jump);
+      racer.classList.add('moving');
       prompt.innerHTML = jump ? label('借力跳！','jiè lì tiào') : label('哧溜，滑过去！','chī liū, huá guò qù');
       playSound('skate',{ jump, duration, side });
       cell(to).style.setProperty('--travel',duration+'ms');
@@ -1154,7 +1183,13 @@
         ${[-1,1].map(k=>`<g transform="translate(${28*k} 31) scale(${k} 1)">
           <path class="spray" fill="#fff" d="M0 0Q1-16 16-18Q18-10 0 0M5 2Q19-6 26 1Q24 7 5 2"/></g>`).join('')}`,
         '-50 -50 100 100','burst'));
-      timer = setTimeout(play,duration+100);
+      // 慢帧也等到落地再换手。弹窗、重开或退出后，旧动画不再推进棋局。
+      const landed = () => {
+        if (travelling && state?.last===last && !dialog.open) timer = setTimeout(play,100);
+      };
+      const motion = racer.getAnimations().find(a=>a.animationName===(jump?'ice-over':'ice-run'));
+      if (motion) motion.finished.then(landed,landed);
+      else landed();
     }
   }
 
@@ -1319,7 +1354,7 @@
 
   function board(busy) {
     if (game in wildSizes) return wildBoard(busy);
-    if (game === 'ice') return iceBoard(busy);
+    if (game === 'ice') return iceBoard();
     if (game === 'halma') return pondBoard(busy);
     if (game === 'reversi') return skyBoard(busy);
     if (game === 'flight') return flightBoard(busy);
@@ -1559,14 +1594,22 @@
         ${action('reset',icon('replay') + label('重新来','chóng xīn lái'))}
       </div>
     </div>`;
-    const turn = game==='town' ? townTurn() : game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn(busy) :
-      game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) :
-      `<div class="turn" role="status">${portrait}
-        <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
-      </div>`;
-    app.innerHTML = `<section class="match ${game}" data-turn="${side}">
-      ${game==='town' ? townBoard(busy,header,turn,actions) : header+turn+board(busy)+tools}
-    </section>`;
+    // 冰场换手时保留两只企鹅和队伍头像，避免重建 SVG、重置眨眼动画。
+    const iceMatch = game==='ice' && app.querySelector('.match.ice');
+    if (iceMatch) {
+      iceMatch.dataset.turn = side;
+      iceMatch.querySelector('.actions').outerHTML = actions;
+    } else {
+      const turn = game==='town' ? townTurn() : game in wildSizes ? wildTurn(busy) : game === 'ice' ? iceTurn() :
+        game === 'halma' ? pondTurn(busy) : game === 'reversi' ? skyTurn(busy,side) :
+        `<div class="turn" role="status">${portrait}
+          <span class="bubble"><i style="background:${color}"></i>${status(busy)}</span>
+        </div>`;
+      app.innerHTML = `<section class="match ${game}" data-turn="${side}">
+        ${game==='town' ? townBoard(busy,header,turn,actions) : header+turn+board(busy)+tools}
+      </section>`;
+    }
+    if (game==='ice') refreshIce(busy);
     if (game==='town') fitTown();
     if (busy) app.querySelector('.hint')?.setAttribute('disabled','');
     if (game==='town' && !finished) return runTown(busy,moved);

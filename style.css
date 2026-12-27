@@ -181,6 +181,34 @@ rt { font:700 max(10px,.46em)/1.27 "Trebuchet MS","Microsoft YaHei",sans-serif; 
   .match-title .difficulty { font-size:13px; padding:.16em .44em }
   .match-title .difficulty rt { display:none }
 }
+/* 彩色棋盘的对局标题。不依赖 WebView 对描边绘制顺序的支持。 */
+.match.jungle { --title-ink:#5a3a21 }
+.match.reversi { --title-ink:#322568 }
+.match.halma { --title-ink:#09564d }
+.match.ice { --title-ink:#173e80 }
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) header { gap:clamp(3px,.6vw,8px) }
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) header .round { flex:none }
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) .match-title { gap:6px clamp(5px,.66vw,9px) }
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) h1 {
+  padding:.13em .45em .16em; border-radius:.55em; background:#fffdf4;
+  color:var(--title-ink); box-shadow:0 3px #24143b23; text-shadow:none;
+  font-size:clamp(20px,min(6.6vw,3.8svh),32px); font-weight:700; letter-spacing:.035em;
+}
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) h1 ruby {
+  display:flex; flex-direction:column-reverse; align-items:center; gap:max(3px,.12em);
+}
+.match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) h1 rt {
+  display:block; font-size:max(10px,.46em); line-height:1.28; letter-spacing:.01em;
+}
+@media (orientation:landscape) {
+  .match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) h1 {
+    font-size:clamp(16px,min(2.45vw,4svh),30px);
+  }
+}
+@media (orientation:landscape) and (max-width:560px) {
+  .match:is(.jungle,.reversi,.halma,.ice,.crab,.mushroom) h1 { padding:.12em .28em; letter-spacing:0 }
+}
+
 .turn { grid-area:turn; display:flex; align-items:center; justify-content:center; gap:14px }
 .turn .avatar { width:clamp(59px,9vh,98px) }
 .bubble {
@@ -517,10 +545,6 @@ body:has(.match.jungle) #landscape svg { display:none }
   --size:min(95vw,calc(68svh - 118px),680px); --cell:calc(var(--size)*.136);
   overflow:clip; gap:clamp(10px,1.65svh,20px);
 }
-.match.jungle h1 {
-  color:#5a3a21; font-weight:1000; letter-spacing:.06em;
-  text-shadow:0 2px white,0 3px 8px #fff; paint-order:stroke; -webkit-text-stroke:5px #fffbe3;
-}
 .match.jungle .avatar { filter:drop-shadow(0 4px 2px #51300338) }
 .match.jungle .bubble { box-shadow:0 3px 0 #c48a4b,0 7px 10px #67451524 }
 .match.jungle .hint { background:linear-gradient(#fff89b,#ffd347); border-color:#df992d; --ledge:#b07032 }
@@ -732,11 +756,6 @@ body:has(.match.reversi) .cloud-sea { display:block; position:absolute; inset:0 
 .wisps { width:24%; top:4%; left:-3%; opacity:.8 }
 @keyframes sky-float { from { transform:translateY(-6%) rotate(-6deg) } to { transform:translateY(6%) rotate(4deg) } }
 .match.reversi { color:#43316f; --size:min(96vw,60svh,710px); overflow:clip }
-.match.reversi h1 {
-  font-size:clamp(24px,3.8svh,38px); font-weight:1000; color:#fffef3; text-shadow:0 3px #6452b4,0 5px #6251aa55;
-  -webkit-text-stroke:.13em #584aaa; paint-order:stroke fill; letter-spacing:.025em;
-}
-.match.reversi h1 rt { color:#322568; -webkit-text-stroke:0; text-shadow:0 1px 1px #ffffffb0; font-size:max(11px,.45em) }
 .match.reversi .round,.match.reversi .utility .action {
   color:#4d4693; background:linear-gradient(#fff,#f4edff); border-color:#ffffffb0; --ledge:#9b87dc;
   box-shadow:0 4px var(--ledge),0 6px 0 #493e8b44,inset 0 -2px 1px #ded7ff;
@@ -786,7 +805,6 @@ body:has(.match.reversi) .cloud-sea { display:block; position:absolute; inset:0 
   .sky-score { font-size:clamp(14px,1.73vw,24px); height:clamp(48px,5.6vw,76px); gap:3% }
   .sky-score b { font-size:clamp(21px,2.4vw,38px) }
   .sky-prompt { padding:10px 20px; font-size:clamp(16px,2vw,23px); border-radius:30px; background:#fffcf0ef; box-shadow:0 4px #6554a642 }
-  .match.reversi h1 { font-size:clamp(20px,2.9vw,36px) }
 }
 @media (orientation:landscape) and (max-width:860px), (orientation:landscape) and (max-height:520px) {
   .sky-turn { gap:13px }
@@ -794,7 +812,6 @@ body:has(.match.reversi) .cloud-sea { display:block; position:absolute; inset:0 
   .sky-score b { font-size:18px }
   .sky-prompt { font-size:15px; padding:3px 12px }
   .saturn { width:72px; top:-3% }
-  .match.reversi h1 { font-size:min(3.3vw,21px) }
 }
 @media (max-width:620px) and (orientation:landscape), (max-width:355px) {
   .sky-score { font-size:13px }
@@ -1285,12 +1302,6 @@ body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
 @keyframes surface-glint { 0%,100% { opacity:.2; transform:scaleX(.65) } 50% { opacity:.86; transform:translateX(10px) } }
 .match.halma { --size:min(96vw,55svh,700px); color:#174f45; overflow:clip }
 .match.halma header { width:min(94vw,720px) }
-.match.halma h1 {
-  color:#fffbd5; font-size:clamp(24px,3.9svh,39px); font-weight:1000;
-  -webkit-text-stroke:.135em #096c61; paint-order:stroke fill; letter-spacing:.045em;
-  text-shadow:0 .09em #0d7062,0 .14em #045a453f;
-}
-.match.halma h1 rt { color:#136157; font-size:max(.46em,11px); -webkit-text-stroke:0; text-shadow:0 1px white }
 .match.halma .round,.match.halma .utility .action {
   color:#116d63; border-color:white; background:linear-gradient(#fffef5,#e4fff7);
   box-shadow:inset 0 -2px 0 #ceebd9,0 4px #44ba9d,0 7px #147a713d;
@@ -1464,6 +1475,9 @@ body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
   .pond-turn .sky-score { font-size:14px }
   .pond-turn .sky-score b { font-size:17px }
 }
+@media (orientation:portrait) and (max-height:540px) {
+  .match.halma { --size:min(96vw,45svh) }
+}
 @media (orientation:landscape) {
   .match.halma { --size:min(54vw,80svh,790px) }
   .match.halma header { width:100% }
@@ -1474,7 +1488,6 @@ body:has(.match.halma) .frog-world { position:absolute; inset:0; display:block }
 }
 @media (orientation:landscape) and (max-width:840px), (orientation:landscape) and (max-height:540px) {
   [data-scene=halma] .result-text h2 { width:fit-content; margin-inline:auto; font-size:25px }
-  .match.halma h1 { font-size:clamp(17px,3.4vw,23px) }
   .pond-turn .sky-score b { font-size:16px }
   .pond-turn .sky-score rt { font-size:8px }
   .pond-turn .sky-score { font-size:12px; padding-right:4% }
@@ -1509,11 +1522,6 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
 @keyframes north-wind { to { transform:translate(-63px,24px) skewX(15deg) } }
 @keyframes polar-flake { to { transform:translate(12px,38px); opacity:.36 } }
 .match.ice { color:#143a75; --size:min(95vw,56svh,710px); overflow:clip }
-.match.ice h1 {
-  color:#173e80; font-size:clamp(24px,min(7.2vw,4.4svh),38px); letter-spacing:.04em;
-  -webkit-text-stroke:.14em #fff; paint-order:stroke fill; text-shadow:none; filter:drop-shadow(0 .08em 0 #2461a4);
-}
-.match.ice h1 rt { color:#fff; -webkit-text-stroke:0; font-size:max(.46em,11px); letter-spacing:.025em; text-shadow:0 1px 3px #284194 }
 .match.ice .round,.match.ice .utility .action {
   background:linear-gradient(white,#ddf9ff); color:#225594;
   border-color:#fff; --ledge:#81c3ea; box-shadow:0 4px var(--ledge),0 7px #22438240;
@@ -1582,16 +1590,20 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
 .frozen:before { --a:#85d7f6; --b:#619de1; --edge-ice:#3168be }
 .frozen .icon { width:95%; height:95%; position:absolute; top:-2%; left:2.5%; filter:drop-shadow(0 2px 1px #10276847); transform-origin:50% 93% }
 .queued:before,.fresh:before { --a:#fffdd3; --b:#ffe177; --edge-ice:#f29833 }
-.occupied { z-index:1 }
-.racer,.burst { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
-.racer:before { content:""; position:absolute; inset:71% 9% 7%; background:#16448855; border-radius:50%; filter:blur(1px) }
-.skier { position:absolute; width:103%; height:110%; left:-1.5%; bottom:6%; filter:drop-shadow(0 2px 1px #13357740) }
+/* 企鹅始终在冰面上方。只移动外层，避免 WebView 每帧重绘带滤镜的 SVG。 */
+.racer {
+  position:absolute; left:0; top:0; width:calc(100% / var(--n)); height:calc(100% / var(--n));
+  transform:var(--spot); will-change:transform; pointer-events:none; z-index:3;
+}
+.racer:before { content:""; position:absolute; inset:71% 9% 7%; background:radial-gradient(ellipse closest-side,#16448873 50%,transparent) }
+.skier { position:absolute; width:103%; height:110%; left:-1.5%; bottom:6%; transform-origin:50% 88%; will-change:transform }
+.penguin-body { width:100%; height:100% }
 .penguin-eyes { transform-origin:50px 52px; animation:blink 4.2s ease-in-out infinite }
 .skater.blue .penguin-eyes { animation-delay:-1.7s }
-.ready:not(.moving) .polar-head,.polar-pair .polar-head,.team-face .polar-head {
+.racer.ready .polar-head,.polar-pair .polar-head,.team-face .polar-head {
   animation:nod 2.9s ease-in-out infinite; transform-origin:50px 68px;
 }
-.ready:not(.moving) .fin,.ice-champion .fin { transform-origin:25px 69px; animation:flap 1.02s ease-in-out infinite alternate }
+.racer.ready .fin,.ice-champion .fin { transform-origin:25px 69px; animation:flap 1.02s ease-in-out infinite alternate }
 @keyframes flap { to { transform:rotate(27deg) } }
 .step-disc {
   position:absolute; width:57%; aspect-ratio:1; top:17%; border-radius:50%; display:grid; place-items:center;
@@ -1623,31 +1635,25 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
 }
 @keyframes snow-puff { from { opacity:0; transform:scale(.48) } 28% { opacity:1 } to { transform:scale(1.88); opacity:0 } }
 .skating .step-disc { visibility:hidden }
-.moving { z-index:4 }
-.moving .racer { animation:ice-run var(--travel) linear both }
-.moving .skier { transform-origin:50% 88%; animation:ice-push var(--travel) linear both }
-.moving .scarf-tail { transform-origin:60px 70px; animation:wind-scarf var(--travel) both }
-.moving .fin { transform-origin:25px 69px; animation:flap calc(var(--travel)*.46) ease-in-out 2 alternate }
-.moving .polar-head { animation:skier-head var(--travel) ease-in-out both; transform-origin:50px 65px }
-.vault .racer { animation-name:ice-over }
-.vault .racer:before { animation:frog-shadow var(--travel) ease-in-out both }
-.vault .skier { animation-name:ice-jump }
-.burst { z-index:3; pointer-events:none }
+.racer.moving { z-index:4; animation:ice-run var(--travel) linear both }
+.racer.moving .skier { animation:ice-push var(--travel) linear both }
+.racer.moving :is(.fin,.polar-head,.penguin-eyes) { animation-play-state:paused }
+.racer.vault { animation-name:ice-over }
+.racer.vault:before { animation:frog-shadow var(--travel) ease-in-out both }
+.racer.vault .skier { animation-name:ice-jump }
+.burst { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none }
 .burst .skid,.burst .spray { animation:skid-ring calc(var(--travel)*.33) ease-out calc(var(--travel)*.77) both; transform-origin:0 32px }
 .burst .spray { animation-name:skid-snow; transform-origin:0 0 }
 @keyframes skid-ring { from { opacity:0; transform:scale(.67) } 12% { opacity:1 } to { opacity:0; transform:scale(1.54) } }
 @keyframes skid-snow { from { opacity:0; transform:scale(.3) } 32% { opacity:1 } to { opacity:0; transform:translate(8px,-6px) scale(1.4) } }
-@keyframes wind-scarf { 45% { transform:rotate(-44deg) } 78% { transform:rotate(14deg) } }
-@keyframes skier-head { 15% { transform:translateY(3px) } 51% { transform:translateY(-4px) } 79% { transform:translateY(5px) } }
 @keyframes ice-run {
-  0%,11% { transform:none; animation-timing-function:cubic-bezier(.3,0,.45,1) }
-  78% { transform:translate(calc(var(--dx)*1.05),calc(var(--dy)*1.05)) }
-  to { transform:translate(var(--dx),var(--dy)) }
+  0%,11% { transform:var(--spot); animation-timing-function:cubic-bezier(.3,0,.45,1) }
+  78%,100% { transform:var(--goal) }
 }
 @keyframes ice-over {
-  0%,10% { transform:none; animation-timing-function:ease-in }
-  43% { transform:translate(var(--mx),var(--my)); animation-timing-function:ease-out }
-  78%,100% { transform:translate(var(--dx),var(--dy)) }
+  0%,10% { transform:var(--spot); animation-timing-function:ease-in }
+  43% { transform:var(--via); animation-timing-function:ease-out }
+  78%,100% { transform:var(--goal) }
 }
 @keyframes ice-push {
   11% { transform:scale(1.06,.9) rotate(calc(var(--lean)*-6deg)) }
@@ -1722,7 +1728,6 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
   .rink-team { font-size:clamp(13px,1.37vw,20px); height:clamp(46px,5vw,73px) }
 }
 @media (orientation:landscape) and (max-height:550px), (orientation:landscape) and (max-width:850px) {
-  .match.ice h1 { font-size:clamp(17px,3.26vw,24px) }
   .match.ice .ice-turn { gap:13px }
   .match.ice .action { padding-inline:4px; min-height:44px; gap:4px; font-size:15px }
   .rink-team { height:39px; font-size:13px; gap:1% }
@@ -1752,13 +1757,12 @@ body:has(.match.ice) .ice-world { position:absolute; inset:0; display:block }
 @media (orientation:landscape) and (max-width:535px) {
   .match.ice .action { font-size:14px }
   .match.ice .frost .icon { display:none }
-  .match.ice h1 { font-size:16px; letter-spacing:0 }
   .match.ice .sky-prompt { font-size:14px; padding-inline:.6em; letter-spacing:0 }
   .match.ice .sky-prompt rt { font-size:8px; letter-spacing:0 }
 }
 /* 海滩与蘑菇林。两套棋统一点选方式，棋子的落点和移动都使用格距。 */
-.crab { --accent:#fe7a43; --dark:#dc4328; --inked:#184e67; --title-ink:#e3522b; --deep:#16799c; --soft:#cefdf6 }
-.mushroom { --accent:#fa5171; --dark:#cb3157; --inked:#205d41; --title-ink:#ffe594; --deep:#146345; --soft:#e3f7c0 }
+.crab { --accent:#fe7a43; --dark:#dc4328; --inked:#184e67; --title-ink:#154b65; --deep:#16799c; --soft:#cefdf6 }
+.mushroom { --accent:#fa5171; --dark:#cb3157; --inked:#205d41; --title-ink:#582c2b; --deep:#146345; --soft:#e3f7c0 }
 .wild-world { display:none; position:absolute; inset:0 }
 body:has(.match.crab) .crab-world,body:has(.match.mushroom) .mushroom-world { display:block }
 body:has(.match:is(.crab,.mushroom)) #landscape > :is(.sky,.meadow,.leaves) { display:none }
@@ -1793,13 +1797,6 @@ body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filte
   gap:clamp(14px,2.5svh,32px);
 }
 .match.crab { --size:min(96vw,59svh,740px) }
-.match:is(.crab,.mushroom) h1 {
-  color:var(--title-ink); font-size:clamp(25px,min(7.6vw,4.5svh),40px); letter-spacing:.04em;
-  -webkit-text-stroke:.15em white; paint-order:stroke fill; text-shadow:none; filter:drop-shadow(0 .07em 0 #26578c4d);
-}
-.match:is(.crab,.mushroom) h1 rt { color:#1b5167; -webkit-text-stroke:0; text-shadow:0 1px 2px white; font-size:max(.46em,11px); letter-spacing:.025em }
-.match.mushroom h1 { -webkit-text-stroke-color:#653625; filter:drop-shadow(0 .07em 0 #401c14b3) }
-.match.mushroom h1 rt { color:#fff; text-shadow:0 1px #1a4b35 }
 .match:is(.crab,.mushroom) :is(.round,.utility .action) {
   color:var(--inked); background:linear-gradient(white,var(--soft)); border-color:#fffbe5;
   box-shadow:0 4px color-mix(in srgb,var(--deep) 70%,white),0 7px #10322e42;
@@ -1971,7 +1968,6 @@ body:has(.match.mushroom) #landscape > .leaves { display:block; width:26%; filte
   .match:is(.crab,.mushroom) .wild-face { width:41% }
 }
 @media (orientation:landscape) and (max-height:550px), (orientation:landscape) and (max-width:850px) {
-  .match:is(.crab,.mushroom) h1 { font-size:clamp(16px,3.1vw,23px) }
   .match:is(.crab,.mushroom) .wild-turn { gap:13px }
   .wild-team { height:38px; font-size:13px; padding-right:3%; gap:2% }
   .wild-team rt { font-size:8px }

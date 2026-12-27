@@ -284,6 +284,6 @@ python -m http.server 8080 --bind 127.0.0.1
 node --test
 ```
 
-已安装 Playwright 和 Chrome 的开发环境还可以运行 `node --test tests/crab-motion.browser.js tests/town.browser.js`。推推棋会在整队移动时检查螃蟹是否被沙地遮住。松果小富翁会实际走完买地、换手、转屏、盖店和再次掷骰，检查横竖屏的操作按钮能否点到。
+已安装 Playwright 和 Chrome 的开发环境还可以运行 `node --test tests/match-title.browser.js tests/crab-motion.browser.js tests/ice-motion.browser.js tests/town.browser.js`。标题测试会在六种横竖屏尺寸下检查六款游戏的汉字、拼音和操作按钮，并模拟不支持描边绘制顺序的环境。推推棋会在整队移动时检查螃蟹是否被沙地遮住。冰块封路棋会在滑行中暂停动画、切换横竖屏，检查两只企鹅能否连续显示、准确落地后再换手。松果小富翁会实际走完买地、换手、转屏、盖店和再次掷骰，检查横竖屏的操作按钮能否点到。
 
 改动走棋或动画后，建议在触屏上分别试一次玩家吃子、电脑回吃、多方向翻棋、三推二落水、跳跃后变色、经过起点再付租、开关声音、横竖屏切换和重新开局。翻棋、推挤或变色时快速连点，只应走一步。点提示或关掉规则弹窗后，上一手的动画不应重复播放。
